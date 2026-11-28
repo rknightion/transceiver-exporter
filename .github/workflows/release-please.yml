@@ -13,6 +13,15 @@ name: release-please
 on:
   push:
     branches: [main]
+    # Fleet CI review (release-skip-deps): a push that only moves CI config (hub pins, Renovate
+    # config) has nothing to release. A release commit always changes CHANGELOG.md, so it is never filtered.
+    paths-ignore:
+      - ".github/**"
+      - "renovate.json"
+      - "renovate.json5"
+      - ".renovaterc"
+      - ".renovaterc.json"
+      - ".renovaterc.json5"
   workflow_dispatch:   # manual re-trigger (e.g. after a config change)
 
 permissions:

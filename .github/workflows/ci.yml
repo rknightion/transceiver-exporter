@@ -103,14 +103,7 @@ jobs:
         with:
           just-version: '1.59.0'
 
-      # Pull requests build one target (the runner's own) to check the config and packaging; the push to
-      # main and the release pull request build the full matrix.
-      - name: Build snapshot (one target)
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
-        run: just snapshot --single-target
-
-      - name: Build snapshot (full matrix)
-        if: ${{ github.event_name != 'pull_request' || startsWith(github.head_ref, 'release-please--') }}
+      - name: Build snapshot
         run: just snapshot
 
   docker-build:

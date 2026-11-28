@@ -21,6 +21,7 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write          # create the release commit, tag, and GitHub Release
       pull-requests: write      # open/update the release PR

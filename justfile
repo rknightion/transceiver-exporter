@@ -87,8 +87,8 @@ build:
 
 # cross-compile a non-publishing GoReleaser snapshot; requires cross-compilation
 [group('build')]
-snapshot:
-    go run github.com/goreleaser/goreleaser/v2@{{ goreleaser_version }} release --snapshot --clean --skip=publish,sign,sbom
+snapshot *flags:
+    go run github.com/goreleaser/goreleaser/v2@{{ goreleaser_version }} release --snapshot --clean --skip=publish,sign,sbom {{ flags }}
 
 # build a local container image; requires a Docker daemon
 [group('build')]

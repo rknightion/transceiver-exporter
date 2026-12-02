@@ -91,8 +91,7 @@ that work; nothing here depends on it.
 ## Task interface
 
 `just check` is the pre-commit gate. CI runs its components as separate jobs and additionally gates
-the `just ci` legs, `snapshot` (cross-compilation) and `image` (Docker daemon). `just coverage`
-feeds an informational Codacy upload and is deliberately not a required check.
+the `just ci` legs, `snapshot` (cross-compilation) and `image` (Docker daemon).
 
 **The gate cannot see the hardware.** The exporter's real work is decoding EEPROM from physical
 optics on a Linux host, and there is no such host in CI, no simulator and no captured-EEPROM

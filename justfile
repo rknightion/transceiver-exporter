@@ -74,11 +74,6 @@ test filter="":
 vuln:
     go run golang.org/x/vuln/cmd/govulncheck@{{ govulncheck_version }} ./...
 
-# write an atomic coverage profile for the informational Codacy upload
-[group('check')]
-coverage:
-    go test -covermode=atomic -coverprofile=coverage.out ./...
-
 # compile the exporter binary into bin/
 [group('build')]
 build:

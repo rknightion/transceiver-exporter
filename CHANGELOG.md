@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3](https://github.com/rknightion/transceiver-exporter/compare/v2.0.2...v2.0.3) (2026-12-05)
+
+
+### Build & CI
+
+* drop ready_for_review workflow trigger ([#211](https://github.com/rknightion/transceiver-exporter/issues/211)) ([76af1c1](https://github.com/rknightion/transceiver-exporter/commit/76af1c1ee5c82f9942d8ecd8899823fe59bf389e))
+
 ## [2.0.2](https://github.com/rknightion/transceiver-exporter/compare/v2.0.1...v2.0.2) (2026-11-30)
 
 

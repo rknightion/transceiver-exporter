@@ -8,12 +8,11 @@ import (
 	"strconv"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rknightion/transceiver-exporter/internal/telemetry/semconv"
 	log "github.com/sirupsen/logrus"
 	"github.com/wobcom/go-ethtool"
 	"github.com/wobcom/go-ethtool/eeprom"
 )
-
-const prefix = "transceiver_exporter_"
 
 var (
 	driverDesc              *prometheus.Desc
@@ -87,7 +86,7 @@ var (
 	laserRxPowerLowWarningThresholdDescDbm  *prometheus.Desc
 )
 
-var laserLabels = []string{"interface", "laser_index"}
+var laserLabels = []string{string(semconv.InterfaceKey), string(semconv.LaserIndexKey)}
 
 // TransceiverCollector implements prometheus.Collector interface and collects various interface statistics
 type TransceiverCollector struct {
@@ -126,85 +125,85 @@ type measurementDescLightLevels struct {
 }
 
 func init() {
-	interfaceLabels := []string{"interface"}
+	interfaceLabels := []string{string(semconv.InterfaceKey)}
 
-	driverDesc = prometheus.NewDesc(prefix+"driver_name_info", "Driver name", []string{"interface", "driver_name"}, nil)
-	driverVersionDesc = prometheus.NewDesc(prefix+"driver_version_info", "Driver version", []string{"interface", "driver_version"}, nil)
-	firmwareVersionDesc = prometheus.NewDesc(prefix+"firmware_version_info", "Firmware version", []string{"interface", "firmware_version"}, nil)
-	busInfoDesc = prometheus.NewDesc(prefix+"bus_info", "Bus information", []string{"interface", "bus_information"}, nil)
-	expansionRomVersionDesc = prometheus.NewDesc(prefix+"expansion_rom_version_info", "Expansion ROM Version", []string{"interface", "expansion_rom_version"}, nil)
+	driverDesc = prometheus.NewDesc(semconv.TransceiverExporterDriverNameInfoName, semconv.TransceiverExporterDriverNameInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.DriverNameKey)}, nil)
+	driverVersionDesc = prometheus.NewDesc(semconv.TransceiverExporterDriverVersionInfoName, semconv.TransceiverExporterDriverVersionInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.DriverVersionKey)}, nil)
+	firmwareVersionDesc = prometheus.NewDesc(semconv.TransceiverExporterFirmwareVersionInfoName, semconv.TransceiverExporterFirmwareVersionInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.FirmwareVersionKey)}, nil)
+	busInfoDesc = prometheus.NewDesc(semconv.TransceiverExporterBusInfoName, semconv.TransceiverExporterBusInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.BusInformationKey)}, nil)
+	expansionRomVersionDesc = prometheus.NewDesc(semconv.TransceiverExporterExpansionRomVersionInfoName, semconv.TransceiverExporterExpansionRomVersionInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.ExpansionRomVersionKey)}, nil)
 
-	interfaceFeatureActiveDesc = prometheus.NewDesc(prefix+"interface_feature_active", "Interfaces features as reported by interface driver. 1 if active.", []string{"interface", "feature_name"}, nil)
-	interfaceFeatureAvailableDesc = prometheus.NewDesc(prefix+"interface_feature_available", "Interfaces features as reported by interface driver. 1 if available.", []string{"interface", "feature_name"}, nil)
+	interfaceFeatureActiveDesc = prometheus.NewDesc(semconv.TransceiverExporterInterfaceFeatureActiveName, semconv.TransceiverExporterInterfaceFeatureActiveDescription, []string{string(semconv.InterfaceKey), string(semconv.FeatureNameKey)}, nil)
+	interfaceFeatureAvailableDesc = prometheus.NewDesc(semconv.TransceiverExporterInterfaceFeatureAvailableName, semconv.TransceiverExporterInterfaceFeatureAvailableDescription, []string{string(semconv.InterfaceKey), string(semconv.FeatureNameKey)}, nil)
 
-	identifierDesc = prometheus.NewDesc(prefix+"identifier_info", "Type of transceiver information", []string{"interface", "identifier"}, nil)
-	encodingDesc = prometheus.NewDesc(prefix+"encoding_info", "Transceiver encoding information", []string{"interface", "encoding"}, nil)
-	powerClassDesc = prometheus.NewDesc(prefix+"powerclass_info", "Highest power class supported by the transceiver", interfaceLabels, nil)
-	powerClassWattageDesc = prometheus.NewDesc(prefix+"powerclass_watts", "Maximum wattage supported by the transceivers power class", interfaceLabels, nil)
-	signalingRateDesc = prometheus.NewDesc(prefix+"signalingrate_bauds_per_second", "Signaling rate in bauds per second supported by the transceiver", interfaceLabels, nil)
-	supportedLinkLengthsDesc = prometheus.NewDesc(prefix+"supported_link_length_meter", "Maximum supported link length for different media in meters", []string{"interface", "media"}, nil)
-	vendorNameDesc = prometheus.NewDesc(prefix+"vendor_name_info", "Vendor name", []string{"interface", "vendor_name"}, nil)
-	vendorPNDesc = prometheus.NewDesc(prefix+"vendor_part_number_info", "Vendor part number", []string{"interface", "vendor_part_number"}, nil)
-	vendorRevDesc = prometheus.NewDesc(prefix+"vendor_revision_info", "Vendor revision", []string{"interface", "vendor_revision"}, nil)
-	vendorSNDesc = prometheus.NewDesc(prefix+"vendor_serial_number_info", "Vendor serial number", []string{"interface", "vendor_serial_number"}, nil)
-	vendorOUIDesc = prometheus.NewDesc(prefix+"vendor_oui_info", "Vendor IEE company ID", []string{"interface", "vendor_oui"}, nil)
-	dateCodeDesc = prometheus.NewDesc(prefix+"date_code_unix_time", "Vendor supplied date code exported as unix epoch", interfaceLabels, nil)
-	wavelengthDesc = prometheus.NewDesc(prefix+"wavelength_nanometer", "Wavelength in nanometers", interfaceLabels, nil)
-	moduleSupportsMonitoringDesc = prometheus.NewDesc(prefix+"module_supports_monitoring_bool", "1 if the module supports real time monitoring", interfaceLabels, nil)
+	identifierDesc = prometheus.NewDesc(semconv.TransceiverExporterIdentifierInfoName, semconv.TransceiverExporterIdentifierInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.IdentifierKey)}, nil)
+	encodingDesc = prometheus.NewDesc(semconv.TransceiverExporterEncodingInfoName, semconv.TransceiverExporterEncodingInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.EncodingKey)}, nil)
+	powerClassDesc = prometheus.NewDesc(semconv.TransceiverExporterPowerclassInfoName, semconv.TransceiverExporterPowerclassInfoDescription, interfaceLabels, nil)
+	powerClassWattageDesc = prometheus.NewDesc(semconv.TransceiverExporterPowerclassWattsName, semconv.TransceiverExporterPowerclassWattsDescription, interfaceLabels, nil)
+	signalingRateDesc = prometheus.NewDesc(semconv.TransceiverExporterSignalingrateBaudsPerSecondName, semconv.TransceiverExporterSignalingrateBaudsPerSecondDescription, interfaceLabels, nil)
+	supportedLinkLengthsDesc = prometheus.NewDesc(semconv.TransceiverExporterSupportedLinkLengthMeterName, semconv.TransceiverExporterSupportedLinkLengthMeterDescription, []string{string(semconv.InterfaceKey), string(semconv.MediaKey)}, nil)
+	vendorNameDesc = prometheus.NewDesc(semconv.TransceiverExporterVendorNameInfoName, semconv.TransceiverExporterVendorNameInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.VendorNameKey)}, nil)
+	vendorPNDesc = prometheus.NewDesc(semconv.TransceiverExporterVendorPartNumberInfoName, semconv.TransceiverExporterVendorPartNumberInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.VendorPartNumberKey)}, nil)
+	vendorRevDesc = prometheus.NewDesc(semconv.TransceiverExporterVendorRevisionInfoName, semconv.TransceiverExporterVendorRevisionInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.VendorRevisionKey)}, nil)
+	vendorSNDesc = prometheus.NewDesc(semconv.TransceiverExporterVendorSerialNumberInfoName, semconv.TransceiverExporterVendorSerialNumberInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.VendorSerialNumberKey)}, nil)
+	vendorOUIDesc = prometheus.NewDesc(semconv.TransceiverExporterVendorOuiInfoName, semconv.TransceiverExporterVendorOuiInfoDescription, []string{string(semconv.InterfaceKey), string(semconv.VendorOuiKey)}, nil)
+	dateCodeDesc = prometheus.NewDesc(semconv.TransceiverExporterDateCodeUnixTimeName, semconv.TransceiverExporterDateCodeUnixTimeDescription, interfaceLabels, nil)
+	wavelengthDesc = prometheus.NewDesc(semconv.TransceiverExporterWavelengthNanometerName, semconv.TransceiverExporterWavelengthNanometerDescription, interfaceLabels, nil)
+	moduleSupportsMonitoringDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleSupportsMonitoringBoolName, semconv.TransceiverExporterModuleSupportsMonitoringBoolDescription, interfaceLabels, nil)
 
-	moduleTemperatureDesc = prometheus.NewDesc(prefix+"module_temperature_degrees_celsius", "Module temperature in degrees celsius", interfaceLabels, nil)
-	moduleTemperatureThresholdsSupportedDesc = prometheus.NewDesc(prefix+"module_temperature_supports_thresholds_bool", "1 if thresholds for module temperature are supported", interfaceLabels, nil)
-	moduleTemperatureHighAlarmThresholdDesc = prometheus.NewDesc(prefix+"module_temperature_high_alarm_threshold_degrees_celsius", "High alarm threshold for the module temperature in degrees celsius", interfaceLabels, nil)
-	moduleTemperatureHighWarningThresholdDesc = prometheus.NewDesc(prefix+"module_temperature_high_warning_threshold_degrees_celsius", "High warning threshold for the module temperature in degrees celsius", interfaceLabels, nil)
-	moduleTemperatureLowAlarmThresholdDesc = prometheus.NewDesc(prefix+"module_temperature_low_alarm_threshold_degrees_celsius", "Low alarm threshold for the module temperature in degrees celsius", interfaceLabels, nil)
-	moduleTemperatureLowWarningThresholdDesc = prometheus.NewDesc(prefix+"module_temperature_low_warning_threshold_degrees_celsius", "Low warning threshold for the module temperature in degrees celsius", interfaceLabels, nil)
+	moduleTemperatureDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureDegreesCelsiusName, semconv.TransceiverExporterModuleTemperatureDegreesCelsiusDescription, interfaceLabels, nil)
+	moduleTemperatureThresholdsSupportedDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureSupportsThresholdsBoolName, semconv.TransceiverExporterModuleTemperatureSupportsThresholdsBoolDescription, interfaceLabels, nil)
+	moduleTemperatureHighAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureHighAlarmThresholdDegreesCelsiusName, semconv.TransceiverExporterModuleTemperatureHighAlarmThresholdDegreesCelsiusDescription, interfaceLabels, nil)
+	moduleTemperatureHighWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureHighWarningThresholdDegreesCelsiusName, semconv.TransceiverExporterModuleTemperatureHighWarningThresholdDegreesCelsiusDescription, interfaceLabels, nil)
+	moduleTemperatureLowAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureLowAlarmThresholdDegreesCelsiusName, semconv.TransceiverExporterModuleTemperatureLowAlarmThresholdDegreesCelsiusDescription, interfaceLabels, nil)
+	moduleTemperatureLowWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleTemperatureLowWarningThresholdDegreesCelsiusName, semconv.TransceiverExporterModuleTemperatureLowWarningThresholdDegreesCelsiusDescription, interfaceLabels, nil)
 
-	moduleVoltageDesc = prometheus.NewDesc(prefix+"module_voltage_volts", "Module supply voltage in Volts", interfaceLabels, nil)
-	moduleVoltageThresholdsSupportedDesc = prometheus.NewDesc(prefix+"module_voltage_supports_thresholds_bool", "1 if thresholds for modue voltage are supported", interfaceLabels, nil)
-	moduleVoltageHighAlarmThresholdDesc = prometheus.NewDesc(prefix+"module_voltage_high_alarm_threshold_voltage", "High alarm threshold for the module voltage in volts", interfaceLabels, nil)
-	moduleVoltageHighWarningThresholdDesc = prometheus.NewDesc(prefix+"module_voltage_high_warning_threshold_voltage", "High warning threshold for the module voltage in volts", interfaceLabels, nil)
-	moduleVoltageLowAlarmThresholdDesc = prometheus.NewDesc(prefix+"module_voltage_low_alarm_threshold_voltage", "Low alarm threshold for the module voltage in volts", interfaceLabels, nil)
-	moduleVoltageLowWarningThresholdDesc = prometheus.NewDesc(prefix+"module_voltage_low_warning_threshold_voltage", "Low warning threshold for the module voltage in volts", interfaceLabels, nil)
+	moduleVoltageDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageVoltsName, semconv.TransceiverExporterModuleVoltageVoltsDescription, interfaceLabels, nil)
+	moduleVoltageThresholdsSupportedDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageSupportsThresholdsBoolName, semconv.TransceiverExporterModuleVoltageSupportsThresholdsBoolDescription, interfaceLabels, nil)
+	moduleVoltageHighAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageHighAlarmThresholdVoltageName, semconv.TransceiverExporterModuleVoltageHighAlarmThresholdVoltageDescription, interfaceLabels, nil)
+	moduleVoltageHighWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageHighWarningThresholdVoltageName, semconv.TransceiverExporterModuleVoltageHighWarningThresholdVoltageDescription, interfaceLabels, nil)
+	moduleVoltageLowAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageLowAlarmThresholdVoltageName, semconv.TransceiverExporterModuleVoltageLowAlarmThresholdVoltageDescription, interfaceLabels, nil)
+	moduleVoltageLowWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterModuleVoltageLowWarningThresholdVoltageName, semconv.TransceiverExporterModuleVoltageLowWarningThresholdVoltageDescription, interfaceLabels, nil)
 
 	/* Laser monitoring information */
-	laserSupportsMonitoringDesc = prometheus.NewDesc(prefix+"laser_supports_monitoring_bool", "1 if the laser supports real time monitoring", laserLabels, nil)
-	laserBiasDesc = prometheus.NewDesc(prefix+"laser_bias_current_milliamperes", "Laser bias current in in milliamperes", laserLabels, nil)
-	laserBiasThresholdsSupportedDesc = prometheus.NewDesc(prefix+"laser_bias_current_supports_thresholds_bool", "1 if thresholds for the laser bias current are supported", laserLabels, nil)
-	laserBiasHighAlarmThresholdDesc = prometheus.NewDesc(prefix+"laser_bias_current_high_alarm_threshold_milliamperes", "High alarm threshold for the laser bias current in milliamperes", laserLabels, nil)
-	laserBiasHighWarningThresholdDesc = prometheus.NewDesc(prefix+"laser_bias_current_high_warning_threshold_milliamperes", "High warning threshold for the laser bias current in milliamperes", laserLabels, nil)
-	laserBiasLowAlarmThresholdDesc = prometheus.NewDesc(prefix+"laser_bias_current_low_alarm_threshold_milliamperes", "Low alarm threshold for the laser bias current in milliamperes", laserLabels, nil)
-	laserBiasLowWarningThresholdDesc = prometheus.NewDesc(prefix+"laser_bias_current_low_warning_threshold_milliamperes", "Low warning threshold for the laser bias current in milliamperes", laserLabels, nil)
+	laserSupportsMonitoringDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserSupportsMonitoringBoolName, semconv.TransceiverExporterLaserSupportsMonitoringBoolDescription, laserLabels, nil)
+	laserBiasDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentMilliamperesName, semconv.TransceiverExporterLaserBiasCurrentMilliamperesDescription, laserLabels, nil)
+	laserBiasThresholdsSupportedDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentSupportsThresholdsBoolName, semconv.TransceiverExporterLaserBiasCurrentSupportsThresholdsBoolDescription, laserLabels, nil)
+	laserBiasHighAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentHighAlarmThresholdMilliamperesName, semconv.TransceiverExporterLaserBiasCurrentHighAlarmThresholdMilliamperesDescription, laserLabels, nil)
+	laserBiasHighWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentHighWarningThresholdMilliamperesName, semconv.TransceiverExporterLaserBiasCurrentHighWarningThresholdMilliamperesDescription, laserLabels, nil)
+	laserBiasLowAlarmThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentLowAlarmThresholdMilliamperesName, semconv.TransceiverExporterLaserBiasCurrentLowAlarmThresholdMilliamperesDescription, laserLabels, nil)
+	laserBiasLowWarningThresholdDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserBiasCurrentLowWarningThresholdMilliamperesName, semconv.TransceiverExporterLaserBiasCurrentLowWarningThresholdMilliamperesDescription, laserLabels, nil)
 
 	// Laser tx/rx power descriptors are built here (once) rather than in NewCollector.
 	// NewCollector runs on every scrape and can execute concurrently, so mutating these
 	// package globals per request was a data race. Both the milliwatt and dBm families are
 	// created unconditionally; Describe/Collect pick the right set from the powerUnitdBm flag.
-	laserTxPowerThresholdsSupportedDesc = prometheus.NewDesc(prefix+"laser_tx_power_supports_thresholds_bool", "1 if thresholds for the laser tx power are supported", laserLabels, nil)
-	laserRxPowerThresholdsSupportedDesc = prometheus.NewDesc(prefix+"laser_rx_power_supports_thresholds_bool", "1 if thresholds for the laser rx power are supported", laserLabels, nil)
+	laserTxPowerThresholdsSupportedDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerSupportsThresholdsBoolName, semconv.TransceiverExporterLaserTxPowerSupportsThresholdsBoolDescription, laserLabels, nil)
+	laserRxPowerThresholdsSupportedDesc = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerSupportsThresholdsBoolName, semconv.TransceiverExporterLaserRxPowerSupportsThresholdsBoolDescription, laserLabels, nil)
 
-	laserTxPowerDescDbm = prometheus.NewDesc(prefix+"laser_tx_power_dbm", "Laser tx power in dBm", laserLabels, nil)
-	laserTxPowerHighAlarmThresholdDescDbm = prometheus.NewDesc(prefix+"laser_tx_power_high_alarm_threshold_dbm", "High alarm threshold for the laser tx power in dBm", laserLabels, nil)
-	laserTxPowerHighWarningThresholdDescDbm = prometheus.NewDesc(prefix+"laser_tx_power_high_warning_threshold_dbm", "High warning threshold for the laser tx power in dBm", laserLabels, nil)
-	laserTxPowerLowAlarmThresholdDescDbm = prometheus.NewDesc(prefix+"laser_tx_power_low_alarm_threshold_dbm", "Low alarm threshold for the laser tx power in dBm", laserLabels, nil)
-	laserTxPowerLowWarningThresholdDescDbm = prometheus.NewDesc(prefix+"laser_tx_power_low_warning_threshold_dbm", "Low warning threshold for the laser tx power in dBm", laserLabels, nil)
+	laserTxPowerDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerDbmName, semconv.TransceiverExporterLaserTxPowerDbmDescription, laserLabels, nil)
+	laserTxPowerHighAlarmThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerHighAlarmThresholdDbmName, semconv.TransceiverExporterLaserTxPowerHighAlarmThresholdDbmDescription, laserLabels, nil)
+	laserTxPowerHighWarningThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerHighWarningThresholdDbmName, semconv.TransceiverExporterLaserTxPowerHighWarningThresholdDbmDescription, laserLabels, nil)
+	laserTxPowerLowAlarmThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerLowAlarmThresholdDbmName, semconv.TransceiverExporterLaserTxPowerLowAlarmThresholdDbmDescription, laserLabels, nil)
+	laserTxPowerLowWarningThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerLowWarningThresholdDbmName, semconv.TransceiverExporterLaserTxPowerLowWarningThresholdDbmDescription, laserLabels, nil)
 
-	laserRxPowerDescDbm = prometheus.NewDesc(prefix+"laser_rx_power_dbm", "Laser rx power in dBm", laserLabels, nil)
-	laserRxPowerHighAlarmThresholdDescDbm = prometheus.NewDesc(prefix+"laser_rx_power_high_alarm_threshold_dbm", "High alarm threshold for the laser rx power in dBm", laserLabels, nil)
-	laserRxPowerHighWarningThresholdDescDbm = prometheus.NewDesc(prefix+"laser_rx_power_high_warning_threshold_dbm", "High warning threshold for the laser rx power in dBm", laserLabels, nil)
-	laserRxPowerLowAlarmThresholdDescDbm = prometheus.NewDesc(prefix+"laser_rx_power_low_alarm_threshold_dbm", "Low alarm threshold for the laser rx power in dBm", laserLabels, nil)
-	laserRxPowerLowWarningThresholdDescDbm = prometheus.NewDesc(prefix+"laser_rx_power_low_warning_threshold_dbm", "Low warning threshold for the laser rx power in dBm", laserLabels, nil)
+	laserRxPowerDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerDbmName, semconv.TransceiverExporterLaserRxPowerDbmDescription, laserLabels, nil)
+	laserRxPowerHighAlarmThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerHighAlarmThresholdDbmName, semconv.TransceiverExporterLaserRxPowerHighAlarmThresholdDbmDescription, laserLabels, nil)
+	laserRxPowerHighWarningThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerHighWarningThresholdDbmName, semconv.TransceiverExporterLaserRxPowerHighWarningThresholdDbmDescription, laserLabels, nil)
+	laserRxPowerLowAlarmThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerLowAlarmThresholdDbmName, semconv.TransceiverExporterLaserRxPowerLowAlarmThresholdDbmDescription, laserLabels, nil)
+	laserRxPowerLowWarningThresholdDescDbm = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerLowWarningThresholdDbmName, semconv.TransceiverExporterLaserRxPowerLowWarningThresholdDbmDescription, laserLabels, nil)
 
-	laserTxPowerDescMw = prometheus.NewDesc(prefix+"laser_tx_power_milliwatts", "Laser tx power in milliwatts", laserLabels, nil)
-	laserTxPowerHighAlarmThresholdDescMw = prometheus.NewDesc(prefix+"laser_tx_power_high_alarm_threshold_milliwatts", "High alarm threshold for the laser tx power in milliwatts", laserLabels, nil)
-	laserTxPowerHighWarningThresholdDescMw = prometheus.NewDesc(prefix+"laser_tx_power_high_warning_threshold_milliwatts", "High warning threshold for the laser tx power in milliwatts", laserLabels, nil)
-	laserTxPowerLowAlarmThresholdDescMw = prometheus.NewDesc(prefix+"laser_tx_power_low_alarm_threshold_milliwatts", "Low alarm threshold for the laser tx power in milliwatts", laserLabels, nil)
-	laserTxPowerLowWarningThresholdDescMw = prometheus.NewDesc(prefix+"laser_tx_power_low_warning_threshold_milliwatts", "Low warning threshold for the laser tx power in milliwatts", laserLabels, nil)
+	laserTxPowerDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerMilliwattsName, semconv.TransceiverExporterLaserTxPowerMilliwattsDescription, laserLabels, nil)
+	laserTxPowerHighAlarmThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerHighAlarmThresholdMilliwattsName, semconv.TransceiverExporterLaserTxPowerHighAlarmThresholdMilliwattsDescription, laserLabels, nil)
+	laserTxPowerHighWarningThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerHighWarningThresholdMilliwattsName, semconv.TransceiverExporterLaserTxPowerHighWarningThresholdMilliwattsDescription, laserLabels, nil)
+	laserTxPowerLowAlarmThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerLowAlarmThresholdMilliwattsName, semconv.TransceiverExporterLaserTxPowerLowAlarmThresholdMilliwattsDescription, laserLabels, nil)
+	laserTxPowerLowWarningThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserTxPowerLowWarningThresholdMilliwattsName, semconv.TransceiverExporterLaserTxPowerLowWarningThresholdMilliwattsDescription, laserLabels, nil)
 
-	laserRxPowerDescMw = prometheus.NewDesc(prefix+"laser_rx_power_milliwatts", "Laser rx power in milliwatts", laserLabels, nil)
-	laserRxPowerHighAlarmThresholdDescMw = prometheus.NewDesc(prefix+"laser_rx_power_high_alarm_threshold_milliwatts", "High alarm threshold for the laser rx power in milliwatts", laserLabels, nil)
-	laserRxPowerHighWarningThresholdDescMw = prometheus.NewDesc(prefix+"laser_rx_power_high_warning_threshold_milliwatts", "High warning threshold for the laser rx power in milliwatts", laserLabels, nil)
-	laserRxPowerLowAlarmThresholdDescMw = prometheus.NewDesc(prefix+"laser_rx_power_low_alarm_threshold_milliwatts", "Low alarm threshold for the laser rx power in milliwatts", laserLabels, nil)
-	laserRxPowerLowWarningThresholdDescMw = prometheus.NewDesc(prefix+"laser_rx_power_low_warning_threshold_milliwatts", "Low warning threshold for the laser rx power in milliwatts", laserLabels, nil)
+	laserRxPowerDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerMilliwattsName, semconv.TransceiverExporterLaserRxPowerMilliwattsDescription, laserLabels, nil)
+	laserRxPowerHighAlarmThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerHighAlarmThresholdMilliwattsName, semconv.TransceiverExporterLaserRxPowerHighAlarmThresholdMilliwattsDescription, laserLabels, nil)
+	laserRxPowerHighWarningThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerHighWarningThresholdMilliwattsName, semconv.TransceiverExporterLaserRxPowerHighWarningThresholdMilliwattsDescription, laserLabels, nil)
+	laserRxPowerLowAlarmThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerLowAlarmThresholdMilliwattsName, semconv.TransceiverExporterLaserRxPowerLowAlarmThresholdMilliwattsDescription, laserLabels, nil)
+	laserRxPowerLowWarningThresholdDescMw = prometheus.NewDesc(semconv.TransceiverExporterLaserRxPowerLowWarningThresholdMilliwattsName, semconv.TransceiverExporterLaserRxPowerLowWarningThresholdMilliwattsDescription, laserLabels, nil)
 }
 
 // NewCollector initializes a new TransceiverCollector

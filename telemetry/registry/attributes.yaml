@@ -1,0 +1,85 @@
+groups:
+  - id: registry.transceiver_exporter
+    type: attribute_group
+    brief: Labels transceiver-exporter attaches to its exported Prometheus metrics.
+    attributes:
+      - id: interface
+        type: string
+        stability: stable
+        brief: Name of the Linux network interface.
+        examples: ["eth0", "swp1"]
+      - id: driver_name
+        type: string
+        stability: stable
+        brief: Network interface driver name reported by ethtool.
+        examples: ["mlx5_core"]
+      - id: driver_version
+        type: string
+        stability: stable
+        brief: Network interface driver version reported by ethtool.
+        examples: ["5.0-0"]
+      - id: firmware_version
+        type: string
+        stability: stable
+        brief: Network interface firmware version reported by ethtool.
+        examples: ["16.35.1012"]
+      - id: bus_information
+        type: string
+        stability: stable
+        brief: Bus address (such as PCI slot) reported by the driver.
+        examples: ["0000:03:00.0"]
+      - id: expansion_rom_version
+        type: string
+        stability: stable
+        brief: Expansion ROM version reported by ethtool.
+        examples: ["0.0.0"]
+      - id: feature_name
+        type: string
+        stability: stable
+        brief: Ethtool interface feature name.
+        examples: ["rx-checksum"]
+      - id: identifier
+        type: string
+        stability: stable
+        brief: Transceiver form-factor identifier from EEPROM.
+        examples: ["SFP/SFP+/SFP28"]
+      - id: encoding
+        type: string
+        stability: stable
+        brief: Transceiver line-encoding scheme from EEPROM.
+        examples: ["64B/66B"]
+      - id: media
+        type: string
+        stability: stable
+        brief: Optical media type for maximum supported link length.
+        examples: ["SMF"]
+      - id: vendor_name
+        type: string
+        stability: stable
+        brief: Transceiver vendor name from EEPROM.
+        examples: ["ExampleVendor"]
+      - id: vendor_part_number
+        type: string
+        stability: stable
+        brief: Transceiver vendor part number from EEPROM.
+        examples: ["SFP-10G-LR"]
+      - id: vendor_revision
+        type: string
+        stability: stable
+        brief: Transceiver vendor hardware revision from EEPROM.
+        examples: ["A1"]
+      - id: vendor_serial_number
+        type: string
+        stability: stable
+        brief: Transceiver vendor serial number from EEPROM.
+        examples: ["SN000001"]
+      - id: vendor_oui
+        type: string
+        stability: stable
+        brief: Transceiver vendor IEEE OUI company ID from EEPROM.
+        examples: ["00:00:00"]
+      - id: laser_index
+        type: string
+        stability: stable
+        brief: Zero-based index of the laser channel on the transceiver.
+        examples: ["0"]

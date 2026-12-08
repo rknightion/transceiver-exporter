@@ -1,0 +1,781 @@
+groups:
+  # Driver info
+  - id: metric.transceiver_exporter_driver_name_info
+    type: metric
+    metric_name: transceiver_exporter_driver_name_info
+    stability: stable
+    brief: "Driver name"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: driver_name
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_driver_version_info
+    type: metric
+    metric_name: transceiver_exporter_driver_version_info
+    stability: stable
+    brief: "Driver version"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: driver_version
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_firmware_version_info
+    type: metric
+    metric_name: transceiver_exporter_firmware_version_info
+    stability: stable
+    brief: "Firmware version"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: firmware_version
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_bus_info
+    type: metric
+    metric_name: transceiver_exporter_bus_info
+    stability: stable
+    brief: "Bus information"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: bus_information
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_expansion_rom_version_info
+    type: metric
+    metric_name: transceiver_exporter_expansion_rom_version_info
+    stability: stable
+    brief: "Expansion ROM Version"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: expansion_rom_version
+        requirement_level: required
+
+  # Interface features
+  - id: metric.transceiver_exporter_interface_feature_active
+    type: metric
+    metric_name: transceiver_exporter_interface_feature_active
+    stability: stable
+    brief: "Interfaces features as reported by interface driver. 1 if active."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: feature_name
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_interface_feature_available
+    type: metric
+    metric_name: transceiver_exporter_interface_feature_available
+    stability: stable
+    brief: "Interfaces features as reported by interface driver. 1 if available."
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: feature_name
+        requirement_level: required
+
+  # Transceiver identity and EEPROM metadata
+  - id: metric.transceiver_exporter_identifier_info
+    type: metric
+    metric_name: transceiver_exporter_identifier_info
+    stability: stable
+    brief: "Type of transceiver information"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: identifier
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_encoding_info
+    type: metric
+    metric_name: transceiver_exporter_encoding_info
+    stability: stable
+    brief: "Transceiver encoding information"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: encoding
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_powerclass_info
+    type: metric
+    metric_name: transceiver_exporter_powerclass_info
+    stability: stable
+    brief: "Highest power class supported by the transceiver"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_powerclass_watts
+    type: metric
+    metric_name: transceiver_exporter_powerclass_watts
+    stability: stable
+    brief: "Maximum wattage supported by the transceivers power class"
+    instrument: gauge
+    unit: "W"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_signalingrate_bauds_per_second
+    type: metric
+    metric_name: transceiver_exporter_signalingrate_bauds_per_second
+    stability: stable
+    brief: "Signaling rate in bauds per second supported by the transceiver"
+    instrument: gauge
+    unit: "Bd"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_supported_link_length_meter
+    type: metric
+    metric_name: transceiver_exporter_supported_link_length_meter
+    stability: stable
+    brief: "Maximum supported link length for different media in meters"
+    instrument: gauge
+    unit: "m"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: media
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_vendor_name_info
+    type: metric
+    metric_name: transceiver_exporter_vendor_name_info
+    stability: stable
+    brief: "Vendor name"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: vendor_name
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_vendor_part_number_info
+    type: metric
+    metric_name: transceiver_exporter_vendor_part_number_info
+    stability: stable
+    brief: "Vendor part number"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: vendor_part_number
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_vendor_revision_info
+    type: metric
+    metric_name: transceiver_exporter_vendor_revision_info
+    stability: stable
+    brief: "Vendor revision"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: vendor_revision
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_vendor_serial_number_info
+    type: metric
+    metric_name: transceiver_exporter_vendor_serial_number_info
+    stability: stable
+    brief: "Vendor serial number"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: vendor_serial_number
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_vendor_oui_info
+    type: metric
+    metric_name: transceiver_exporter_vendor_oui_info
+    stability: stable
+    brief: "Vendor IEE company ID"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: vendor_oui
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_date_code_unix_time
+    type: metric
+    metric_name: transceiver_exporter_date_code_unix_time
+    stability: stable
+    brief: "Vendor supplied date code exported as unix epoch"
+    instrument: gauge
+    unit: "s"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_wavelength_nanometer
+    type: metric
+    metric_name: transceiver_exporter_wavelength_nanometer
+    stability: stable
+    brief: "Wavelength in nanometers"
+    instrument: gauge
+    unit: "nm"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_supports_monitoring_bool
+    type: metric
+    metric_name: transceiver_exporter_module_supports_monitoring_bool
+    stability: stable
+    brief: "1 if the module supports real time monitoring"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  # Module temperature
+  - id: metric.transceiver_exporter_module_temperature_degrees_celsius
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_degrees_celsius
+    stability: stable
+    brief: "Module temperature in degrees celsius"
+    instrument: gauge
+    unit: "Cel"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_temperature_supports_thresholds_bool
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_supports_thresholds_bool
+    stability: stable
+    brief: "1 if thresholds for module temperature are supported"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_temperature_high_alarm_threshold_degrees_celsius
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_high_alarm_threshold_degrees_celsius
+    stability: stable
+    brief: "High alarm threshold for the module temperature in degrees celsius"
+    instrument: gauge
+    unit: "Cel"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_temperature_high_warning_threshold_degrees_celsius
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_high_warning_threshold_degrees_celsius
+    stability: stable
+    brief: "High warning threshold for the module temperature in degrees celsius"
+    instrument: gauge
+    unit: "Cel"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_temperature_low_alarm_threshold_degrees_celsius
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_low_alarm_threshold_degrees_celsius
+    stability: stable
+    brief: "Low alarm threshold for the module temperature in degrees celsius"
+    instrument: gauge
+    unit: "Cel"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_temperature_low_warning_threshold_degrees_celsius
+    type: metric
+    metric_name: transceiver_exporter_module_temperature_low_warning_threshold_degrees_celsius
+    stability: stable
+    brief: "Low warning threshold for the module temperature in degrees celsius"
+    instrument: gauge
+    unit: "Cel"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  # Module voltage
+  - id: metric.transceiver_exporter_module_voltage_volts
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_volts
+    stability: stable
+    brief: "Module supply voltage in Volts"
+    instrument: gauge
+    unit: "V"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_voltage_supports_thresholds_bool
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_supports_thresholds_bool
+    stability: stable
+    brief: "1 if thresholds for modue voltage are supported"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_voltage_high_alarm_threshold_voltage
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_high_alarm_threshold_voltage
+    stability: stable
+    brief: "High alarm threshold for the module voltage in volts"
+    instrument: gauge
+    unit: "V"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_voltage_high_warning_threshold_voltage
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_high_warning_threshold_voltage
+    stability: stable
+    brief: "High warning threshold for the module voltage in volts"
+    instrument: gauge
+    unit: "V"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_voltage_low_alarm_threshold_voltage
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_low_alarm_threshold_voltage
+    stability: stable
+    brief: "Low alarm threshold for the module voltage in volts"
+    instrument: gauge
+    unit: "V"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_module_voltage_low_warning_threshold_voltage
+    type: metric
+    metric_name: transceiver_exporter_module_voltage_low_warning_threshold_voltage
+    stability: stable
+    brief: "Low warning threshold for the module voltage in volts"
+    instrument: gauge
+    unit: "V"
+    attributes:
+      - ref: interface
+        requirement_level: required
+
+  # Laser monitoring and bias
+  - id: metric.transceiver_exporter_laser_supports_monitoring_bool
+    type: metric
+    metric_name: transceiver_exporter_laser_supports_monitoring_bool
+    stability: stable
+    brief: "1 if the laser supports real time monitoring"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_milliamperes
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_milliamperes
+    stability: stable
+    brief: "Laser bias current in in milliamperes"
+    instrument: gauge
+    unit: "mA"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_supports_thresholds_bool
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_supports_thresholds_bool
+    stability: stable
+    brief: "1 if thresholds for the laser bias current are supported"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_high_alarm_threshold_milliamperes
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_high_alarm_threshold_milliamperes
+    stability: stable
+    brief: "High alarm threshold for the laser bias current in milliamperes"
+    instrument: gauge
+    unit: "mA"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_high_warning_threshold_milliamperes
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_high_warning_threshold_milliamperes
+    stability: stable
+    brief: "High warning threshold for the laser bias current in milliamperes"
+    instrument: gauge
+    unit: "mA"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_low_alarm_threshold_milliamperes
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_low_alarm_threshold_milliamperes
+    stability: stable
+    brief: "Low alarm threshold for the laser bias current in milliamperes"
+    instrument: gauge
+    unit: "mA"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_bias_current_low_warning_threshold_milliamperes
+    type: metric
+    metric_name: transceiver_exporter_laser_bias_current_low_warning_threshold_milliamperes
+    stability: stable
+    brief: "Low warning threshold for the laser bias current in milliamperes"
+    instrument: gauge
+    unit: "mA"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  # Laser TX/RX power threshold support
+  - id: metric.transceiver_exporter_laser_tx_power_supports_thresholds_bool
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_supports_thresholds_bool
+    stability: stable
+    brief: "1 if thresholds for the laser tx power are supported"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_supports_thresholds_bool
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_supports_thresholds_bool
+    stability: stable
+    brief: "1 if thresholds for the laser rx power are supported"
+    instrument: gauge
+    unit: "1"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  # Laser TX power (dBm)
+  - id: metric.transceiver_exporter_laser_tx_power_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_dbm
+    stability: stable
+    brief: "Laser tx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm
+    stability: stable
+    brief: "High alarm threshold for the laser tx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_high_warning_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_high_warning_threshold_dbm
+    stability: stable
+    brief: "High warning threshold for the laser tx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_low_alarm_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_low_alarm_threshold_dbm
+    stability: stable
+    brief: "Low alarm threshold for the laser tx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_low_warning_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_low_warning_threshold_dbm
+    stability: stable
+    brief: "Low warning threshold for the laser tx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  # Laser RX power (dBm)
+  - id: metric.transceiver_exporter_laser_rx_power_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_dbm
+    stability: stable
+    brief: "Laser rx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_high_alarm_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_high_alarm_threshold_dbm
+    stability: stable
+    brief: "High alarm threshold for the laser rx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_high_warning_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_high_warning_threshold_dbm
+    stability: stable
+    brief: "High warning threshold for the laser rx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_low_alarm_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_low_alarm_threshold_dbm
+    stability: stable
+    brief: "Low alarm threshold for the laser rx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_low_warning_threshold_dbm
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_low_warning_threshold_dbm
+    stability: stable
+    brief: "Low warning threshold for the laser rx power in dBm"
+    instrument: gauge
+    unit: "dB[mW]"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  # Laser TX power (mW)
+  - id: metric.transceiver_exporter_laser_tx_power_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_milliwatts
+    stability: stable
+    brief: "Laser tx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts
+    stability: stable
+    brief: "High alarm threshold for the laser tx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_high_warning_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_high_warning_threshold_milliwatts
+    stability: stable
+    brief: "High warning threshold for the laser tx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_low_alarm_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_low_alarm_threshold_milliwatts
+    stability: stable
+    brief: "Low alarm threshold for the laser tx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_tx_power_low_warning_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_tx_power_low_warning_threshold_milliwatts
+    stability: stable
+    brief: "Low warning threshold for the laser tx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  # Laser RX power (mW)
+  - id: metric.transceiver_exporter_laser_rx_power_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_milliwatts
+    stability: stable
+    brief: "Laser rx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts
+    stability: stable
+    brief: "High alarm threshold for the laser rx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_high_warning_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_high_warning_threshold_milliwatts
+    stability: stable
+    brief: "High warning threshold for the laser rx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts
+    stability: stable
+    brief: "Low alarm threshold for the laser rx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required
+
+  - id: metric.transceiver_exporter_laser_rx_power_low_warning_threshold_milliwatts
+    type: metric
+    metric_name: transceiver_exporter_laser_rx_power_low_warning_threshold_milliwatts
+    stability: stable
+    brief: "Low warning threshold for the laser rx power in milliwatts"
+    instrument: gauge
+    unit: "mW"
+    attributes:
+      - ref: interface
+        requirement_level: required
+      - ref: laser_index
+        requirement_level: required

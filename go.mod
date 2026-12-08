@@ -6,6 +6,8 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/wobcom/go-ethtool v1.0.2
+	go.opentelemetry.io/otel v1.48.0
+	go.yaml.in/yaml/v3 v3.0.6
 )
 
 require (

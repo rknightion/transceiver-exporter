@@ -89,3 +89,6 @@ codex/
 
 # loop-pi (pi-subagents writes .pi/subagents/)
 .pi/
+
+# Weaver semconv-check temporary scratch directory
+.tools/

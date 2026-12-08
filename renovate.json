@@ -4,10 +4,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update Renovate-annotated tooling pins in the justfile.",
-      "managerFilePatterns": ["/^justfile$/"],
+      "description": "Track digest-pinned tool and container versions in justfile and semconv.just.",
+      "managerFilePatterns": ["/^(?:justfile|semconv\\.just)$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s+[a-z_]+_version\\s*:=\\s*\\\"(?<currentValue>v[^\\\"]+)\\\""
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n[a-z_]+_version := \"(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ]
     }
   ]

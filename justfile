@@ -1,5 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+import 'semconv.just'
+
 version := env('VERSION', `git describe --tags --always --dirty 2>/dev/null || echo dev`)
 commit := env('COMMIT', `git rev-parse HEAD 2>/dev/null || echo unknown`)
 

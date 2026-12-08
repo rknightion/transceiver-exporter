@@ -84,6 +84,30 @@ jobs:
       - name: Scan dependencies
         run: just vuln
 
+  semconv:
+    name: semconv check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Set up just
+        uses: rknightion/.github/.github/actions/setup-just@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+
+      - name: Verify Weaver registry and generated semconv files
+        run: just semconv-check </dev/null
+
   goreleaser-snapshot:
     name: GoReleaser snapshot
     runs-on: ubuntu-26.04
@@ -153,7 +177,7 @@ jobs:
     name: ci-success
     runs-on: ubuntu-26.04
     if: always()
-    needs: [build-test, lint, govulncheck, goreleaser-snapshot, docker-build, privacy-sweep, zizmor]
+    needs: [build-test, lint, govulncheck, semconv, goreleaser-snapshot, docker-build, privacy-sweep, zizmor]
     timeout-minutes: 5
     # contents/pull-requests read: the folded backlog freeze step below lists the pull request's files.
     permissions:

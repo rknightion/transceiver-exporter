@@ -14,7 +14,7 @@ and no environment-variable layer. Every flag below is read directly from
 | `-version` | bool | `false` | Print the version, maintainer and original-author credit, then exit. |
 | `-healthcheck` | bool | `false` | Probe the loopback `/healthz` endpoint and exit `0` when healthy or `1` when unhealthy. |
 | `-web.listen-address` | string | `[::]:9458` | Address the HTTP server listens on. |
-| `-web.health-listen-address` | string | `127.0.0.1:9459` | Loopback address the `/healthz` HTTP server listens on (must be loopback). |
+| `-web.health-listen-address` | string | `127.0.0.1:9459` | Loopback address the `/healthz` HTTP server listens on (must be loopback). When overriding this in a container (including host-networked Compose), override the container `healthcheck` with the same `-web.health-listen-address` flag because the baked-in `Dockerfile` `HEALTHCHECK` probes the default `127.0.0.1:9459`. |
 | `-web.telemetry-path` | string | `/metrics` | Path under which metrics are exposed. |
 | `-collector.interface-features.enable` | bool | `true` | Collect `ethtool` interface features (offloads etc.) as `transceiver_exporter_interface_feature_active`/`_available`. Consider disabling on a many-port switch — this can produce a large number of series per interface. |
 | `-collector.optical-power-in-dbm` | bool | `false` | Report laser TX/RX power (and their thresholds) in dBm instead of milliwatts. When enabled, the `*_milliwatts` power metrics are **replaced** by `*_dbm` counterparts, not emitted alongside them — see [Metrics](metrics.md). |

@@ -143,3 +143,18 @@ func TestRunVersion(t *testing.T) {
 		t.Errorf("stdout = %q, want binary name", stdout.String())
 	}
 }
+
+func TestRunHelp(t *testing.T) {
+	for _, flagArg := range []string{"-h", "-help"} {
+		t.Run(flagArg, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(context.Background(), []string{flagArg}, &stdout, &stderr)
+			if code != 0 {
+				t.Fatalf("run(%s) exit = %d, want 0 (stderr=%q)", flagArg, code, stderr.String())
+			}
+			if !strings.Contains(stderr.String(), "-healthcheck") {
+				t.Errorf("stderr = %q, want usage listing -healthcheck", stderr.String())
+			}
+		})
+	}
+}

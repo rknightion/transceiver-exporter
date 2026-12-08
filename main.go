@@ -36,6 +36,7 @@ const (
 )
 
 type cliOptions struct {
+	showHelp                 bool
 	showVersion              bool
 	healthcheck              bool
 	listenAddress            string
@@ -60,6 +61,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	opts, code := parseOptions(args, stderr)
 	if code != 0 {
 		return code
+	}
+
+	if opts.showHelp {
+		return 0
 	}
 
 	if opts.showVersion {
@@ -108,6 +113,10 @@ func parseOptions(args []string, stderr io.Writer) (cliOptions, int) {
 	fs.BoolVar(&opts.powerUnitdBm, "collector.optical-power-in-dbm", false, "Report optical powers in dBm instead of mW (default false -> mW)")
 
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			opts.showHelp = true
+			return opts, 0
+		}
 		return opts, 2
 	}
 	if fs.NArg() != 0 {

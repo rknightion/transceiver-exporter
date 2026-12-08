@@ -61,6 +61,9 @@ COPY --from=builder /transceiver-exporter /transceiver-exporter
 # Expose the metrics port
 EXPOSE 9458
 
+# Container healthcheck probing the loopback /healthz endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/transceiver-exporter", "-healthcheck"]
+
 # Entrypoint
 ENTRYPOINT ["/transceiver-exporter"]
 

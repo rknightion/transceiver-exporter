@@ -65,17 +65,21 @@ Usage of ./transceiver-exporter:
   -collector.optical-power-in-dbm
         Report optical powers in dBm instead of mW (default false -> mW)
   -exclude.interfaces string
-        Comma seperated list of interfaces to exclude
-  -exclude.interfaces-regex string
-        Regexp of interfaces to exclude
+        Comma separated list of interfaces to exclude
   -exclude.interfaces-down
         Don't report on interfaces being management DOWN
+  -exclude.interfaces-regex string
+        Regex of interfaces to exclude
+  -healthcheck
+        Probe the loopback /healthz endpoint and exit
   -include.interfaces string
-        Comma seperated list of interfaces to include
+        Comma separated list of interfaces to include
   -include.interfaces-regex string
-        Regexp of interfaces to include
+        Regex of interfaces to include
   -version
         Print version and exit
+  -web.health-listen-address string
+        Loopback address to listen on for /healthz (default "127.0.0.1:9459")
   -web.listen-address string
         Address to listen on (default "[::]:9458")
   -web.telemetry-path string

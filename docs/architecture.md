@@ -61,6 +61,7 @@ cache.
 
 | Package | Role |
 |---|---|
-| `main` (repo root) | Flag parsing, HTTP server, wiring the collector into a `promhttp` handler. |
+| `main` (repo root) | Flag parsing, HTTP servers, wiring the collector into a `promhttp` handler. |
+| `internal/health` | Loopback-only `/healthz` HTTP server and probe used by `-healthcheck` and the container healthcheck. |
 | `transceiver-collector` | The `prometheus.Collector` implementation: interface enumeration/filtering, EEPROM-to-metric translation, and the mW→dBm conversion. |
 | [`wobcom/go-ethtool`](https://github.com/wobcom/go-ethtool) (external dependency) | The actual `ethtool` ioctl calls and EEPROM parsing this exporter is built on. |

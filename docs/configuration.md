@@ -12,7 +12,9 @@ and no environment-variable layer. Every flag below is read directly from
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `-version` | bool | `false` | Print the version, maintainer and original-author credit, then exit. |
+| `-healthcheck` | bool | `false` | Probe the loopback `/healthz` endpoint and exit `0` when healthy or `1` when unhealthy. |
 | `-web.listen-address` | string | `[::]:9458` | Address the HTTP server listens on. |
+| `-web.health-listen-address` | string | `127.0.0.1:9459` | Loopback address the `/healthz` HTTP server listens on (must be loopback). When overriding this in a container (including host-networked Compose), override the container `healthcheck` with the same `-web.health-listen-address` flag because the baked-in `Dockerfile` `HEALTHCHECK` probes the default `127.0.0.1:9459`. |
 | `-web.telemetry-path` | string | `/metrics` | Path under which metrics are exposed. |
 | `-collector.interface-features.enable` | bool | `true` | Collect `ethtool` interface features (offloads etc.) as `transceiver_exporter_interface_feature_active`/`_available`. Consider disabling on a many-port switch — this can produce a large number of series per interface. |
 | `-collector.optical-power-in-dbm` | bool | `false` | Report laser TX/RX power (and their thresholds) in dBm instead of milliwatts. When enabled, the `*_milliwatts` power metrics are **replaced** by `*_dbm` counterparts, not emitted alongside them — see [Metrics](metrics.md). |
@@ -28,7 +30,7 @@ Filtering is applied once per scrape, in `getMonitoredInterfaces`:
 
 1. **Loopback is always excluded**, unconditionally, regardless of any flag.
 2. Setting **both** `-exclude.interfaces` and `-include.interfaces` (the plain, non-regex list
-   forms) at the same time is a **startup error**: "Cannot include and exclude interfaces at the
+   forms) at the same time is a **startup error**: "cannot include and exclude interfaces at the
    same time". The regex forms are independent of this check and may be combined with each other
    or with the list forms.
 3. `-exclude.interfaces-down` drops interfaces without `IFF_UP` before any include/exclude list or

@@ -1,27 +1,64 @@
 # golangci-lint v2 configuration.
+# Baseline from rknightion/.github/docs/go/.golangci.yml and docs/go-standard.md.
 version: "2"
 
 linters:
   # "standard" includes errcheck, govet, ineffassign, staticcheck, and unused.
   default: standard
   enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - forbidigo
     - gosec
+    - misspell
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        deprecated-stdlib:
+          list-mode: lax
+          files:
+            - $all
+            - "!$test"
+          deny:
+            - pkg: io/ioutil
+              desc: Use os or io instead of the deprecated io/ioutil package.
+            - pkg: github.com/pkg/errors
+              desc: Use standard library errors and fmt.Errorf("%w", err) instead.
+        collector-boundary:
+          list-mode: lax
+          files:
+            - "**/transceiver-collector/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: Keep transceiver-collector transport-free; HTTP handlers belong in main.
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: Use structured logging or explicit writer output (fmt.Fprint*) instead of fmt.Print*.
+        - pattern: ^http\.DefaultClient$
+          msg: Construct an *http.Client with explicit timeouts instead of http.DefaultClient.
   exclusions:
     generated: lax
     presets:
       - common-false-positives
       - std-error-handling
     rules:
-      # Tests exercise hostile inputs and use testing helpers that terminate the test.
-      - path: _test\.go
+      # Test fixtures often use weaker hashes, synthetic credentials, or local helpers.
+      - path: _test\.go$
         linters:
-          - errcheck
+          - forbidigo
           - gosec
 
 formatters:
   enable:
     - gofmt
     - goimports
+  exclusions:
+    generated: lax
 
 issues:
   max-issues-per-linter: 0

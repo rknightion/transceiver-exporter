@@ -5,6 +5,8 @@ commit := env('COMMIT', `git rev-parse HEAD 2>/dev/null || echo unknown`)
 
 # renovate: datasource=go depName=github.com/golangci/golangci-lint/v2
 golangci_lint_version := "v2.15.0"
+# renovate: datasource=go depName=golang.org/x/tools
+deadcode_version := "v0.53.0"
 # renovate: datasource=go depName=golang.org/x/vuln
 govulncheck_version := "v1.10.0"
 # renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
@@ -54,7 +56,9 @@ fmt-check:
 [no-exit-message]
 lint:
     go vet ./...
-    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{ golangci_lint_version }} run ./...
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{ golangci_lint_version }} fmt --diff
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{ golangci_lint_version }} run --allow-parallel-runners ./...
+    go run golang.org/x/tools/cmd/deadcode@{{ deadcode_version }} -test ./...
 
 # build every package and run the race-enabled test suite; filter narrows by -run
 [group('check')]

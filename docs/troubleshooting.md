@@ -11,7 +11,7 @@ description: Common transceiver-exporter failure modes — unsupported drivers, 
 (or any EEPROM-derived) series, and the process log shows one of:
 
 ```text
-could not instanciate ethtool: <error>
+could not instantiate ethtool: <error>
 error fetching information for interface <name>: <error>
 ```
 

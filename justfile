@@ -6,7 +6,7 @@ version := env('VERSION', `git describe --tags --always --dirty 2>/dev/null || e
 commit := env('COMMIT', `git rev-parse HEAD 2>/dev/null || echo unknown`)
 
 # renovate: datasource=go depName=github.com/golangci/golangci-lint/v2
-golangci_lint_version := "v2.15.0"
+golangci_lint_version := "v2.16.0"
 # renovate: datasource=go depName=golang.org/x/tools
 deadcode_version := "v0.53.0"
 # renovate: datasource=go depName=golang.org/x/vuln

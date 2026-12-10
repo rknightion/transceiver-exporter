@@ -12,7 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rknightion/transceiver-exporter/internal/telemetry/semconv"
 	"go.opentelemetry.io/otel/attribute"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 type registryDoc struct {

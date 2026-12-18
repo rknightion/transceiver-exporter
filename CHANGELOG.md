@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.0.3](https://github.com/rknightion/transceiver-exporter/compare/v2.0.2...v2.0.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** build with Go 1.27.5 for GO-2026-7052/7051/7038 ([#256](https://github.com/rknightion/transceiver-exporter/issues/256)) ([097e132](https://github.com/rknightion/transceiver-exporter/commit/097e13247879faa4caa4f69c0d98d4b94c826083))
+* **deps:** update module go.yaml.in/yaml/v3 to v4 ([#238](https://github.com/rknightion/transceiver-exporter/issues/238)) ([47e6a85](https://github.com/rknightion/transceiver-exporter/commit/47e6a8530f42dc7cfd9fa531b8f105064ee4c172))
+* **deps:** update module go.yaml.in/yaml/v3 to v4 ([#249](https://github.com/rknightion/transceiver-exporter/issues/249)) ([000e293](https://github.com/rknightion/transceiver-exporter/commit/000e2933f6e70dab92fd6891f01a86913c655390))
+
+
+### Documentation
+
+* keep project-specific checks and remove repeated instructions ([#274](https://github.com/rknightion/transceiver-exporter/issues/274)) ([c39d94f](https://github.com/rknightion/transceiver-exporter/commit/c39d94f5724bea43548f8e3842d7fff4fbcfd1dd))
+
+
+### Build & CI
+
+* drop ready_for_review workflow trigger ([#211](https://github.com/rknightion/transceiver-exporter/issues/211)) ([76af1c1](https://github.com/rknightion/transceiver-exporter/commit/76af1c1ee5c82f9942d8ecd8899823fe59bf389e))
+
 ## [2.0.2](https://github.com/rknightion/transceiver-exporter/compare/v2.0.1...v2.0.2) (2026-11-30)
 
 

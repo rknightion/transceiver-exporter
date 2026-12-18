@@ -103,7 +103,7 @@ jobs:
           cache: false
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@764a06c77ead4f5662e078952363377fe33f2746 # v1.50.5
+        uses: rknightion/.github/.github/actions/setup-just@89e9fb65bcda119fa5bcf905de38dd7623e7fed6 # v1.50.6
 
       - name: Verify Weaver registry and generated semconv files
         run: just semconv-check </dev/null

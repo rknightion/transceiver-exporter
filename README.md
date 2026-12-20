@@ -3,7 +3,7 @@
 [![Docs](https://img.shields.io/badge/docs-m7kni.io-003f40)](https://m7kni.io/transceiver-exporter/)
 [![Release](https://img.shields.io/github/v/release/rknightion/transceiver-exporter)](https://github.com/rknightion/transceiver-exporter/releases/latest)
 [![CI](https://github.com/rknightion/transceiver-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/rknightion/transceiver-exporter/actions/workflows/ci.yml)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/transceiver-exporter/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/transceiver-exporter)
 
 Prometheus exporter for Linux optical transceiver diagnostics. It reads pluggable optic EEPROM over

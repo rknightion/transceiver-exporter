@@ -58,8 +58,8 @@ repository — see the badge on the [project README](https://github.com/rknighti
 
 ## Licensing note
 
-This project is AGPL-3.0. If you deploy a modified copy of this exporter as a network service, the
-AGPL-3.0 obliges you to make your modified source available to users interacting with that service
-over a network — a different obligation than most permissively-licensed exporters carry. See
+This project is licensed under GPL-3.0. If you distribute modified copies of this exporter,
+GPL-3.0 obliges you to make your modified source available under the same licence - a copyleft
+obligation that permissively licensed exporters do not carry. See
 [the licence](https://github.com/rknightion/transceiver-exporter/blob/main/LICENSE.md) for the
 exact terms.

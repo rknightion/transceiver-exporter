@@ -31,12 +31,13 @@ Not every metric appears for every interface, by design:
 - **DOM metrics** (module temperature/voltage, laser bias/power) appear only when the module
   reports `SupportsMonitoring() == true`. A transceiver without digital diagnostics still yields
   the identity metrics above, just none of these.
-- **Per-laser metrics** appear only for lasers where `laser.SupportsMonitoring()` is true.
+- **Per-laser measurements** appear only for lasers where `laser.SupportsMonitoring()` is true
+  and the individual read succeeds. The declared `laser_supports_monitoring_bool` metric is not
+  emitted.
 - **Threshold metrics** (`*_high_alarm_threshold_*`, `*_high_warning_threshold_*`,
   `*_low_alarm_threshold_*`, `*_low_warning_threshold_*`) for a given measurement appear only when
-  that measurement's `SupportsThresholds()` is true; the matching `*_supports_thresholds_bool`
-  metric is always emitted alongside the value once monitoring is supported, so it tells you
-  whether to expect the four threshold series.
+  that measurement's `SupportsThresholds()` is true and the threshold read succeeds. The matching
+  `*_supports_thresholds_bool` metric is emitted alongside a successfully read value.
 
 A failure reading one interface (permission denied, a driver error) is logged and skipped — it
 does not stop metrics for other interfaces. See [Troubleshooting](troubleshooting.md).
@@ -79,7 +80,7 @@ does not stop metrics for other interfaces. See [Troubleshooting](troubleshootin
 
 ## Module temperature and voltage
 
-Emitted only when `module_supports_monitoring_bool` is `1`.
+Emitted only when `module_supports_monitoring_bool` is `1` and the measurement read succeeds.
 
 | Metric | Labels | Unit | Meaning |
 |---|---|---|---|
@@ -99,11 +100,10 @@ Emitted only when `module_supports_monitoring_bool` is `1`.
 ## Per-laser metrics
 
 Emitted per `laser_index` (`interface` + `laser_index` labels), only for lasers where
-`laser.SupportsMonitoring()` is true.
+`laser.SupportsMonitoring()` is true and the measurement read succeeds.
 
 | Metric | Unit | Meaning |
 |---|---|---|
-| `transceiver_exporter_laser_supports_monitoring_bool` | boolean | `1` if this laser supports real-time monitoring. Gates the rest of this table. |
 | `transceiver_exporter_laser_bias_current_milliamperes` | mA | Laser bias current. |
 | `transceiver_exporter_laser_bias_current_supports_thresholds_bool` | boolean | `1` if bias-current thresholds are supported. |
 | `transceiver_exporter_laser_bias_current_high_alarm_threshold_milliamperes` | mA | High-alarm threshold. |
@@ -116,7 +116,7 @@ Emitted per `laser_index` (`interface` + `laser_index` labels), only for lasers 
 `-collector.optical-power-in-dbm` (default `false`) selects which of the two families below is
 emitted. **The two families are mutually exclusive** — enabling the flag replaces the `_milliwatts`
 series with `_dbm` series, it does not add the latter alongside the former. The
-`*_supports_thresholds_bool` metrics are emitted unconditionally either way.
+`*_supports_thresholds_bool` metrics are emitted with each successfully read power value.
 
 | Metric (mW, default) | Metric (dBm, `-collector.optical-power-in-dbm`) | Unit | Meaning |
 |---|---|---|---|

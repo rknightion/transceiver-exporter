@@ -5,14 +5,14 @@ description: How transceiver-exporter talks to ethtool and what happens during o
 
 # Architecture
 
-`transceiver-exporter` is a single Go binary with no background workers, no caching layer, and no
-persistent state between scrapes. Everything happens synchronously, once, per HTTP request to the
+`transceiver-exporter` is a single Go binary with no background collection loop, caching layer or
+persistent state between scrapes. Collection happens synchronously for each HTTP request to the
 metrics path.
 
 ## Request path
 
 1. **HTTP request arrives** at `-web.telemetry-path` (default `/metrics`).
-2. `handleMetricsRequest` (in [`main.go`](https://github.com/rknightion/transceiver-exporter/blob/main/main.go))
+2. `newMetricsHandler` (in [`main.go`](https://github.com/rknightion/transceiver-exporter/blob/main/main.go))
    builds a **fresh `prometheus.Registry`** and a fresh `TransceiverCollector` for this request
    only, parameterized by the current flag values (include/exclude lists and regexes, the
    interface-features toggle, and the dBm power-unit toggle). Nothing is reused or cached across
@@ -30,8 +30,8 @@ metrics path.
 4. `promhttp.HandlerFor` serializes the registry's collected metrics into the Prometheus text
    exposition format and writes the HTTP response.
 
-Because everything is per-request, a flag like `-collector.optical-power-in-dbm` or an interface
-filter takes effect on the very next scrape — there is nothing to restart or invalidate.
+The collector uses the flags supplied when the exporter started. Restart the exporter to change
+them. See [Configuration](configuration.md).
 
 ## Failure isolation
 
@@ -43,9 +43,9 @@ Collection failures are handled at two levels, both non-fatal to the HTTP respon
 - **Interface-level failure** (one interface's `NewInterface` call errors) is logged and that
   interface is skipped; every other interface in the same scrape is unaffected.
 
-Errors are carried on a dedicated Go channel (`errs`) back to the collector wrapper, which logs
-each one at ERROR level while metrics collection for the rest of the scrape continues on a
-separate goroutine — see the `Collect` method on `transceiverCollectorWrapper` in `main.go`.
+Handle and interface errors are carried on a dedicated channel to the collector wrapper, which logs
+them at ERROR level while collection continues. Enumeration and filter errors are logged by the
+collector. Some individual measurement errors are not logged; see [Metrics](metrics.md).
 
 ## Why per-scrape, not a polling loop
 

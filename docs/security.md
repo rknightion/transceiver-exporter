@@ -45,8 +45,8 @@ dependency vulnerabilities.
   numbers, part numbers, temperatures, voltages, and optical power levels for the host's
   transceivers. This is operationally sensitive (it reveals your physical network topology and
   hardware inventory) but is not credential material.
-- **Read-only host filesystem is safe.** Both the shipped container image and Compose file run
-  with `read_only: true` — the exporter writes nothing to disk at runtime.
+- **A read-only container filesystem is supported.** The shipped Compose file sets
+  `read_only: true`. The image alone does not set this option.
 
 ## Supply chain
 

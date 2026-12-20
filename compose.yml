@@ -12,7 +12,7 @@
 
 services:
   transceiver-exporter:
-    image: ghcr.io/${GITHUB_REPOSITORY:-wobcom/transceiver-exporter}:latest
+    image: ghcr.io/${GITHUB_REPOSITORY:-rknightion/transceiver-exporter}:latest
     container_name: transceiver-exporter
     network_mode: host
     cap_drop:

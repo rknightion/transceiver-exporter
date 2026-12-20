@@ -53,7 +53,7 @@ FROM gcr.io/distroless/static-debian13:latest@sha256:4c2cd1dee442c9a99924a378c7c
 LABEL org.opencontainers.image.title="transceiver-exporter"
 LABEL org.opencontainers.image.description="Prometheus exporter for pluggable transceivers on Linux"
 LABEL org.opencontainers.image.source="https://github.com/rknightion/transceiver-exporter"
-LABEL org.opencontainers.image.licenses="AGPL-3.0"
+LABEL org.opencontainers.image.licenses="GPL-3.0"
 
 # Copy the binary from builder
 COPY --from=builder /transceiver-exporter /transceiver-exporter

@@ -85,9 +85,9 @@ project's design belongs to the wobcom authors — [@fluepke](https://github.com
 This repository is not in GitHub's fork network; it is a from-scratch continuation carrying the
 same license.
 
-**Licensed under AGPL-3.0**, unlike most exporters in this fleet, which use a permissive license.
-If you run a modified version of this exporter as a network service, the AGPL-3.0 requires you to
-make your modified source available to users of that service — see
+**Licensed under GPL-3.0**, unlike most exporters in this fleet, which use a permissive licence.
+If you distribute modified versions of this exporter, GPL-3.0 requires you to make your modified
+source available under the same licence - see
 [`LICENSE.md`](https://github.com/rknightion/transceiver-exporter/blob/main/LICENSE.md) in the
 repository for the full terms.
 

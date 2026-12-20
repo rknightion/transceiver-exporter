@@ -84,7 +84,7 @@ There is no separate "permission denied" error surface — a missing capability 
 error:
 
 - If opening the `ethtool` handle itself fails, the whole collection pass for that scrape aborts
-  with `could not instanciate ethtool: <error>`, logged at ERROR, and the scrape returns **no
+  with `could not instantiate ethtool: <error>`, logged at ERROR, and the scrape returns **no
   transceiver metrics at all** for any interface.
 - If the handle opens but reading a specific interface fails, that one interface is skipped with
   `error fetching information for interface <name>: <error>`, logged at ERROR, and collection

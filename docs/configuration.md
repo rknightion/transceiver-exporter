@@ -11,7 +11,7 @@ and no environment-variable layer. Every flag below is read directly from
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `-version` | bool | `false` | Print the version, maintainer and original-author credit, then exit. |
+| `-version` | bool | `false` | Print the version, maintainer and original-author credit, then exit. Cannot be combined with `-healthcheck`. |
 | `-healthcheck` | bool | `false` | Probe the loopback `/healthz` endpoint and exit `0` when healthy or `1` when unhealthy. |
 | `-web.listen-address` | string | `[::]:9458` | Address the HTTP server listens on. |
 | `-web.health-listen-address` | string | `127.0.0.1:9459` | Loopback address the `/healthz` HTTP server listens on (must be loopback). When overriding this in a container (including host-networked Compose), override the container `healthcheck` with the same `-web.health-listen-address` flag because the baked-in `Dockerfile` `HEALTHCHECK` probes the default `127.0.0.1:9459`. |
@@ -24,19 +24,41 @@ and no environment-variable layer. Every flag below is read directly from
 | `-include.interfaces` | string | `""` | Comma-separated list of interface names to include. When set, only these interfaces are collected. |
 | `-include.interfaces-regex` | string | `""` | Regular expression of interface names to include. |
 
+## Health endpoint
+
+The exporter starts a separate loopback HTTP server for `GET /healthz`. It returns `200 OK` and
+`{"status":"ok"}` while the server is running. This is a process liveness check; it does not
+check EEPROM access or the metrics scrape. Run `transceiver-exporter -healthcheck` to probe it;
+pass the same `-web.health-listen-address` as the server if you changed the address. The probe
+waits up to `3s` and exits `1` if the request fails or returns a non-200 status.
+
+The image checks health every `30s`, with a `5s` timeout, `10s` start period and three retries.
+If you change the health address in a container, override its health check to pass the same address.
+For example, replace the Compose service `command` and add its `healthcheck`:
+
+```yaml
+command:
+  - --web.health-listen-address=127.0.0.1:9460
+healthcheck:
+  test: ["CMD", "/transceiver-exporter", "-healthcheck", "-web.health-listen-address=127.0.0.1:9460"]
+```
+
+When upgrading, ensure the health address is free in the exporter's network namespace. If it is
+already in use, the exporter cannot start. Set `-web.health-listen-address` to a free loopback
+address and update the container health check as above.
+
 ## Interface filtering rules
 
 Filtering is applied once per scrape, in `getMonitoredInterfaces`:
 
 1. **Loopback is always excluded**, unconditionally, regardless of any flag.
-2. Setting **both** `-exclude.interfaces` and `-include.interfaces` (the plain, non-regex list
-   forms) at the same time is a **startup error**: "cannot include and exclude interfaces at the
-   same time". The regex forms are independent of this check and may be combined with each other
-   or with the list forms.
+2. If you set both `-exclude.interfaces` and `-include.interfaces`, each scrape logs
+   `cannot include and exclude interfaces at the same time` and returns no transceiver metrics.
+   The regex forms may be combined with each other or with the list forms.
 3. `-exclude.interfaces-down` drops interfaces without `IFF_UP` before any include/exclude list or
    regex is evaluated.
 4. Comma-separated values in `-exclude.interfaces` / `-include.interfaces` are trimmed of
-   surrounding whitespace.
+   surrounding spaces.
 5. An `-exclude.interfaces-regex` / `-include.interfaces-regex` value of the empty string (the
    default) is treated as "no regex filter" rather than a regex that matches everything — the
    default flag value can never accidentally exclude or restrict every interface.
@@ -47,11 +69,9 @@ before the HTTP server starts.
 
 ## Power unit
 
-`-collector.optical-power-in-dbm` is evaluated once per scrape at request time (it is passed into
-the collector constructor built on every request), so it takes effect immediately — it is not a
-startup-only flag baked into the process. The conversion is `10 * log10(milliwatts)`; a reading of
-exactly `0` mW converts to `-Inf`, which some consumers (notably strict JSON encoders) do not
-represent — see [Troubleshooting](troubleshooting.md).
+Set `-collector.optical-power-in-dbm` when starting the exporter. Restart it to change the flag.
+The conversion is `10 * log10(milliwatts)`; a reading of exactly `0` mW converts to `-Inf`,
+which some consumers cannot represent. See [Troubleshooting](troubleshooting.md).
 
 ## Example
 

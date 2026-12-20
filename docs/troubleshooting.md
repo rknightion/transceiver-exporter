@@ -71,18 +71,19 @@ a configuration issue.
 
 **Fix.** Check `transceiver_exporter_module_supports_monitoring_bool` for that interface. A value
 of `0` means the module itself has no DOM data to give — there is nothing further to configure.
-Also check per-laser: even on a DOM-capable module, an individual laser can report
-`laser_supports_monitoring_bool=0` (seen on some multi-lane QSFP optics with partial monitoring
-support per lane) while the module-level temperature/voltage metrics are still present.
+On a DOM-capable module, a laser without monitoring support has no per-laser readings. The
+exporter does not emit `laser_supports_monitoring_bool`.
 
 ## Threshold metrics missing for a value that IS present
 
 **Symptom.** `laser_bias_current_milliamperes` (or another measurement) has a value, but none of
 its four threshold series (`high_alarm`, `high_warning`, `low_alarm`, `low_warning`) exist.
 
-**Cause.** `*_supports_thresholds_bool` for that measurement is `0` — the module reports live
-readings but not alarm/warning threshold pages. Check the `_supports_thresholds_bool` metric for
-that same measurement before assuming a missing threshold series is a bug.
+**Cause.** If `*_supports_thresholds_bool` is `0`, the module reports a live reading but not
+thresholds. If it is `1`, a threshold read may have failed; the exporter does not log that error.
+
+**Fix.** Check the support metric for that measurement and compare with `ethtool -m <interface>`
+on the host.
 
 ## dBm conversion produces `-Inf`
 
@@ -97,17 +98,24 @@ fully implement IEEE 754 choke on it — Prometheus's own text exposition format
 natively), leave `-collector.optical-power-in-dbm` off and consume the milliwatt series instead,
 converting downstream where you control the numeric handling.
 
-## Interface filtering flags conflict at startup
+## Interface filtering errors
 
-**Symptom.** The process refuses to start, or the compiled binary logs a fatal error naming a
-regex flag.
+**Symptom.** A scrape returns no transceiver metrics and the log says
+`cannot include and exclude interfaces at the same time`.
 
-**Cause.** Either `-exclude.interfaces` and `-include.interfaces` were both set (mutually
-exclusive — see [Configuration](configuration.md#interface-filtering-rules)), or one of
-`-exclude.interfaces-regex`/`-include.interfaces-regex` is not a valid regular expression.
+**Cause and fix.** Both list-based include and exclude flags are set. Use only one; see
+[Configuration](configuration.md#interface-filtering-rules).
 
-**Fix.** Use only one of the list-based include/exclude flags at a time, and validate any regex
-flag value independently (e.g. with `python3 -c "import re; re.compile('...')"`) before passing it.
+An invalid include or exclude regex stops the exporter at startup with an `error compiling` log.
+Correct the expression and restart the exporter.
+
+## Health endpoint cannot start
+
+**Symptom.** The exporter exits with a `listen health endpoint` error.
+
+**Cause and fix.** The health address is invalid, is not loopback, or is already in use. Choose a
+free loopback address and update any health probe to match. See
+[Configuration](configuration.md#health-endpoint).
 
 ## Still stuck?
 

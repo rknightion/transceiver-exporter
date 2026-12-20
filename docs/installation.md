@@ -29,8 +29,9 @@ a distroless non-root user — the container-level capability drop (`--cap-drop 
 ## Docker Compose
 
 A ready-to-use [`compose.yml`](https://github.com/rknightion/transceiver-exporter/blob/main/compose.yml)
-ships in the repository, with every command-line option documented inline as commented-out
-`command:` entries:
+ships in the repository, with common command-line options in its `command:` entries. It uses
+`ghcr.io/rknightion/transceiver-exporter:latest` by default; Compose substitutes
+`GITHUB_REPOSITORY` into the image name when that variable is set:
 
 ```bash
 docker compose up -d
@@ -38,7 +39,7 @@ docker compose up -d
 
 It sets `network_mode: host`, `cap_drop: [ALL]`, `cap_add: [NET_ADMIN]`,
 `security_opt: [no-new-privileges:true]` and `read_only: true` — the same posture as the `docker
-run` example above. Uncomment and edit the `command:` block to change any flag; see
+run` example above. Edit the `command:` block to change flags; see
 [Configuration](configuration.md) for what each one does.
 
 ## Release binaries
@@ -62,7 +63,7 @@ Verify the download against `checksums.txt` and its cosign bundle
 
 ## From source
 
-Requires a Go toolchain matching `go.mod` (currently Go 1.27):
+Requires a Go toolchain matching `go.mod` (currently Go 1.27.5):
 
 ```bash
 git clone https://github.com/rknightion/transceiver-exporter.git

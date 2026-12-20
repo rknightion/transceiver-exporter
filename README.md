@@ -1,19 +1,49 @@
-# Prometheus transceiver exporter
+# transceiver-exporter - Prometheus exporter for optical transceivers
+
+[![Docs](https://img.shields.io/badge/docs-m7kni.io-003f40)](https://m7kni.io/transceiver-exporter/)
+[![Release](https://img.shields.io/github/v/release/rknightion/transceiver-exporter)](https://github.com/rknightion/transceiver-exporter/releases/latest)
+[![CI](https://github.com/rknightion/transceiver-exporter/actions/workflows/ci.yml/badge.svg)](https://github.com/rknightion/transceiver-exporter/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/transceiver-exporter/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/transceiver-exporter)
 
-Prometheus exporter for optical transceiver diagnostics. Reads SFP, SFP+ and QSFP Digital Optical
-Monitoring (DOM) data over ethtool — temperature, voltage, laser bias current and TX/RX power.
+Prometheus exporter for Linux optical transceiver diagnostics. It reads pluggable optic EEPROM over
+`ethtool` (`SIOCETHTOOL`) and exposes vendor identity, interface driver details, and Digital Optical
+Monitoring (DOM / DDM) metrics - module temperature, supply voltage, laser bias current, TX/RX
+optical power and alarm/warning thresholds - as Prometheus gauges.
+
+Works as a single static Go binary or container image on any Linux host or network OS (including
+Cumulus Linux) whose NIC driver implements the `ethtool` module EEPROM operations, covering SFP,
+SFP+, SFP28, QSFP, QSFP+ and QSFP28 modules with no hardcoded vendor list. It reads local Linux
+interfaces directly and does not poll remote network switches over SNMP or gNMI.
+
+Full documentation lives at **[m7kni.io/transceiver-exporter](https://m7kni.io/transceiver-exporter/)**.
 
 > **Thank you to the original [wobcom](https://github.com/wobcom) authors** who created
-> transceiver-exporter and the underlying [go-ethtool](https://github.com/wobcom/go-ethtool)
-> library. This repository is an independently maintained continuation of that work; all
-> original credit for the project belongs to wobcom.
+> `transceiver-exporter` and the underlying [go-ethtool](https://github.com/wobcom/go-ethtool)
+> library. This repository is an independently maintained continuation of that work; all original
+> credit for the project belongs to wobcom.
 
-This tool provides diagnostics for pluggable transceivers (SFP, SFP+, QSFP, etc.) by leveraging the [ethtool library](https://github.com/wobcom/go-ethtool).
-You can use this tool with [CumulusLinux](https://cumulusnetworks.com/products/cumulus-linux/).
+## How it works
 
-## Installation
+Every HTTP scrape of `/metrics` triggers a fresh, synchronous collection pass with no background
+polling loop and no in-memory cache. Collection errors on one interface are logged and isolated so
+remaining interfaces still export cleanly.
+
+```mermaid
+flowchart LR
+    Prom["Prometheus scraper"] -->|"HTTP GET /metrics (:9458)"| Exporter["transceiver-exporter (Go)"]
+    Exporter -->|"net.Interfaces() + filters"| NICs["Linux NICs (host network)"]
+    NICs -->|"SIOCETHTOOL ioctls (CAP_NET_ADMIN)"| Optics["Pluggable optics EEPROM (SFP / SFP+ / QSFP)"]
+    Optics -->|"DOM / DDM + vendor metadata"| Exporter
+    Health["Loopback probe (-healthcheck)"] -->|"HTTP GET /healthz (127.0.0.1:9459)"| Exporter
+```
+
+See [Architecture](https://m7kni.io/transceiver-exporter/architecture/) for request lifecycle and
+failure isolation details.
+
+## Quick start
+
+Linux only - reading transceiver EEPROM requires Linux `ethtool` ioctls and `CAP_NET_ADMIN`.
 
 ### Docker (recommended)
 
@@ -29,128 +59,107 @@ docker run -d \
   ghcr.io/rknightion/transceiver-exporter:latest
 ```
 
-Host network mode is required: the exporter enumerates NICs via `net.Interfaces()`, which in bridge mode would only see container-local interfaces. `CAP_NET_ADMIN` is required for the ethtool `SIOCETHTOOL` ioctls used to read transceiver EEPROM.
+Metrics are exposed at `http://<host>:9458/metrics`. `--network host` is required so
+`net.Interfaces()` sees host physical NICs instead of container-local interfaces, and
+`--cap-add NET_ADMIN` is required for the `ethtool` `SIOCETHTOOL` ioctls. See
+[Permissions](https://m7kni.io/transceiver-exporter/permissions/) for capability details.
 
 ### Docker Compose
 
-A ready-to-use [`compose.yml`](./compose.yml) is included with every command-line option documented inline:
+A ready-to-use [`compose.yml`](./compose.yml) is included with all command-line flags documented
+inline:
 
 ```bash
 docker compose up -d
 ```
 
-### From source
+### Release binaries
 
-Building from source needs [`just`](https://just.systems) on your `PATH`:
+Checksummed, SBOM-attached and cosign-signed Linux binaries (`amd64` and `arm64`) are attached to
+each [GitHub release](https://github.com/rknightion/transceiver-exporter/releases/latest):
 
 ```bash
-brew install just          # macOS
-cargo install just         # any platform with a Rust toolchain
+curl -LO https://github.com/rknightion/transceiver-exporter/releases/latest/download/transceiver-exporter_Linux_x86_64.tar.gz
+tar xzf transceiver-exporter_Linux_x86_64.tar.gz
+sudo setcap cap_net_admin=+ep ./transceiver-exporter
+./transceiver-exporter -web.listen-address="[::]:9458"
 ```
+
+### From source
+
+Building from source requires Go (matching `go.mod`) and [`just`](https://just.systems):
 
 ```bash
 just build
 ./bin/transceiver-exporter -web.listen-address="[::]:9458"
 ```
 
-Metrics are then available at `http://<host>:9458/metrics`.
+See [Installation](https://m7kni.io/transceiver-exporter/installation/) for checksum verification
+and deployment options.
 
-## Command line options
-You might want to set `-collector.interface-features.enable` to false, because it may result in huge amounts of timeseries (especially on many port switches).
+## What it collects
 
-```
-Usage of ./transceiver-exporter:
-  -collector.interface-features.enable
-        Collect interface features (default true)
-  -collector.optical-power-in-dbm
-        Report optical powers in dBm instead of mW (default false -> mW)
-  -exclude.interfaces string
-        Comma separated list of interfaces to exclude
-  -exclude.interfaces-down
-        Don't report on interfaces being management DOWN
-  -exclude.interfaces-regex string
-        Regex of interfaces to exclude
-  -healthcheck
-        Probe the loopback /healthz endpoint and exit
-  -include.interfaces string
-        Comma separated list of interfaces to include
-  -include.interfaces-regex string
-        Regex of interfaces to include
-  -version
-        Print version and exit
-  -web.health-listen-address string
-        Loopback address to listen on for /healthz (default "127.0.0.1:9459")
-  -web.listen-address string
-        Address to listen on (default "[::]:9458")
-  -web.telemetry-path string
-        Path under which to expose metrics (default "/metrics")
-```
+All metrics are Prometheus gauges prefixed with `transceiver_exporter_`, labelled by `interface`
+(and `laser_index` for per-laser optical readings).
 
-## Exported metrics
+| Area | Metrics collected |
+|---|---|
+| **Driver info** | Driver name, driver version, NIC firmware version, bus info and expansion ROM version reported by `ethtool`. |
+| **Interface features** | Available and active NIC features per interface. Enabled by default; disable with `-collector.interface-features.enable=false` on many-port switches to avoid high series cardinality. |
+| **Transceiver identity** | Form-factor identifier, encoding, power class and wattage, signalling rate, supported link lengths per media, wavelength, manufacture date code and vendor metadata (name, OUI, part number, revision, serial). |
+| **Digital optical monitoring (DOM / DDM)** | Module temperature, supply voltage, per-laser bias current and per-laser TX/RX optical power, together with their high/low alarm and warning thresholds and threshold-support flags when supported by the optic. |
 
-All metrics are prefixed with `transceiver_exporter_`.
+Optical TX/RX power and thresholds default to milliwatts (`*_milliwatts`) as read from the module.
+Pass `-collector.optical-power-in-dbm` to convert and replace those series with their `*_dbm`
+counterparts (`10 * log10(mW)`). Note that a `0` mW reading converts to `-Inf`, which can cause
+issues with strict JSON consumers that do not implement IEEE 754 infinities.
 
-Note: Transmit / Receive power (and thresholds) are exported as milliwatts just as they are read from the module. If you wish to have decibel milliwatts, you'll have to do the conversion `10 * math.Log10(value_in_milliwatts)`. Please also note that, this might result `-Inf` for a value of 0 which might cause trouble with software / standards (e.g. JSON) not fully implementing the IEE754 floating point standard.
-Starting in version 1.1.0 we added the runtime option `-collector.optical-power-in-dbm` to enable conversion to dBm in the exporter. When enabled, the `*_milliwatts` power/threshold metrics below are **replaced** by their `*_dbm` counterparts (`transceiver_exporter_laser_tx_power_dbm`, `transceiver_exporter_laser_rx_power_dbm`, and the corresponding `*_high_alarm_threshold_dbm` / `*_high_warning_threshold_dbm` / `*_low_alarm_threshold_dbm` / `*_low_warning_threshold_dbm` variants).
+See the full [Metrics reference](https://m7kni.io/transceiver-exporter/metrics/)
+([`docs/metrics.md`](./docs/metrics.md)) and Weaver-generated
+[Telemetry schema](https://m7kni.io/transceiver-exporter/telemetry/)
+([`docs/telemetry.md`](./docs/telemetry.md)).
 
-* `transceiver_exporter_bus_info`: Bus information as reported by the interface driver
-* `transceiver_exporter_date_code_unix_time`: Vendor supplied date code exported as unix epoch
-* `transceiver_exporter_driver_name_info`: Driver name
-* `transceiver_exporter_driver_version_info`: Driver version
-* `transceiver_exporter_encoding_info`: Transceiver encoding information
-* `transceiver_exporter_expansion_rom_version_info`: Expansion ROM Version
-* `transceiver_exporter_firmware_version_info`: Firmware version
-* `transceiver_exporter_interface_feature_active`: Interfaces features as reported by interface driver. 1 if active.
-* `transceiver_exporter_interface_feature_available`: Interfaces features as reported by interface driver. 1 if available.
-* `transceiver_exporter_identifier_info`: Type of transceiver information
-* `transceiver_exporter_laser_bias_current_high_alarm_threshold_milliamperes`: High alarm threshold for the laser bias current in milliamperes
-* `transceiver_exporter_laser_bias_current_high_warning_threshold_milliamperes`: High warning threshold for the laser bias current in milliamperes
-* `transceiver_exporter_laser_bias_current_low_alarm_threshold_milliamperes`: Low alarm threshold for the laser bias current in milliamperes
-* `transceiver_exporter_laser_bias_current_low_warning_threshold_milliamperes`: Low warning threshold for the laser bias current in milliamperes
-* `transceiver_exporter_laser_bias_current_milliamperes`: Laser bias current in in milliamperes
-* `transceiver_exporter_laser_bias_current_supports_thresholds_bool`: 1 if thresholds for the laser bias current are supported
-* `transceiver_exporter_laser_supports_monitoring_bool`: 1 if the laser supports real time monitoring
-* `transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts`: High alarm threshold for the laser rx power in milliwatts
-* `transceiver_exporter_laser_rx_power_high_warning_threshold_milliwatts`: High warning threshold for the laser rx power in milliwatts
-* `transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts`: Low alarm threshold for the laser rx power in milliwatts
-* `transceiver_exporter_laser_rx_power_low_warning_threshold_milliwatts`: Low warning threshold for the laser rx power in milliwatts
-* `transceiver_exporter_laser_rx_power_milliwatts`: Laser rx power in milliwatts
-* `transceiver_exporter_laser_rx_power_supports_thresholds_bool`: 1 if thresholds for the laser rx power are supported
-* `transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts`: High alarm threshold for the laser tx power in milliwatts
-* `transceiver_exporter_laser_tx_power_high_warning_threshold_milliwatts`: High warning threshold for the laser tx power in milliwatts
-* `transceiver_exporter_laser_tx_power_low_alarm_threshold_milliwatts`: Low alarm threshold for the laser tx power in milliwatts
-* `transceiver_exporter_laser_tx_power_low_warning_threshold_milliwatts`: Low warning threshold for the laser tx power in milliwatts
-* `transceiver_exporter_laser_tx_power_milliwatts`: Laser tx power in milliwatts
-* `transceiver_exporter_laser_tx_power_supports_thresholds_bool`: 1 if thresholds for the laser tx power are supported
-* `transceiver_exporter_module_supports_monitoring_bool`: 1 if the module supports real time monitoring
-* `transceiver_exporter_module_temperature_degrees_celsius`: Module temperature in degrees celsius
-* `transceiver_exporter_module_temperature_high_alarm_threshold_degrees_celsius`: High alarm threshold for the module temperature in degrees celsius
-* `transceiver_exporter_module_temperature_high_warning_threshold_degrees_celsius`: High warning threshold for the module temperature in degrees celsius
-* `transceiver_exporter_module_temperature_low_alarm_threshold_degrees_celsius`: Low alarm threshold for the module temperature in degrees celsius
-* `transceiver_exporter_module_temperature_low_warning_threshold_degrees_celsius`: Low warning threshold for the module temperature in degrees celsius
-* `transceiver_exporter_module_temperature_supports_thresholds_bool`: 1 if thresholds for module temperature are supported
-* `transceiver_exporter_module_voltage_high_alarm_threshold_voltage`: High alarm threshold for the module voltage in volts
-* `transceiver_exporter_module_voltage_high_warning_threshold_voltage`: High warning threshold for the module voltage in volts
-* `transceiver_exporter_module_voltage_low_alarm_threshold_voltage`: Low alarm threshold for the module voltage in volts
-* `transceiver_exporter_module_voltage_low_warning_threshold_voltage`: Low warning threshold for the module voltage in volts
-* `transceiver_exporter_module_voltage_supports_thresholds_bool`: 1 if thresholds for modue voltage are supported
-* `transceiver_exporter_module_voltage_volts`: Module supply voltage in Volts
-* `transceiver_exporter_powerclass_info`: Highest power class supported by the transceiver
-* `transceiver_exporter_powerclass_watts`: Maximum wattage supported by the transceivers power class
-* `transceiver_exporter_signalingrate_bauds_per_second`: Signaling rate in bauds per second supported by the transceiver
-* `transceiver_exporter_supported_link_length_meter`: Maximum supported link length for different media in meters
-* `transceiver_exporter_vendor_name_info`: Vendor name
-* `transceiver_exporter_vendor_oui_info`: Vendor IEE company ID
-* `transceiver_exporter_vendor_part_number_info`: Vendor part number
-* `transceiver_exporter_vendor_revision_info`: Vendor revision
-* `transceiver_exporter_vendor_serial_number_info`: Vendor serial number
-* `transceiver_exporter_wavelength_nanometer`: Wavelength in nanometers
+## Configuration
+
+`transceiver-exporter` is configured via command-line flags (no config file or environment
+variables):
+
+| Flag | Default | Purpose |
+|---|---|---|
+| `-web.listen-address` | `[::]:9458` | HTTP listen address for Prometheus scrapes. |
+| `-web.telemetry-path` | `/metrics` | HTTP path serving metrics. |
+| `-web.health-listen-address` | `127.0.0.1:9459` | Loopback listen address for `/healthz`. |
+| `-healthcheck` | `false` | Probe `/healthz` and exit `0` when healthy (used by container healthcheck). |
+| `-collector.optical-power-in-dbm` | `false` | Emit TX/RX optical power and thresholds in dBm instead of mW. |
+| `-collector.interface-features.enable` | `true` | Export `ethtool` interface features (disable on many-port switches). |
+| `-exclude.interfaces` / `-include.interfaces` | `""` | Comma-separated interface filter lists (mutually exclusive). |
+| `-exclude.interfaces-regex` / `-include.interfaces-regex` | `""` | Regex interface filters. |
+| `-exclude.interfaces-down` | `false` | Skip administratively down interfaces. |
+
+Run `./transceiver-exporter -help` or see the
+[Configuration reference](https://m7kni.io/transceiver-exporter/configuration/) for filtering
+precedence and examples.
+
+## Documentation
+
+- [Getting started](https://m7kni.io/transceiver-exporter/getting-started/) - run the exporter and verify your first scrape
+- [Installation](https://m7kni.io/transceiver-exporter/installation/) - Docker, Compose, signed release binaries and source builds
+- [Configuration](https://m7kni.io/transceiver-exporter/configuration/) - every CLI flag and interface filtering rule
+- [Metrics reference](https://m7kni.io/transceiver-exporter/metrics/) - complete metric catalogue, labels and emission rules
+- [Permissions](https://m7kni.io/transceiver-exporter/permissions/) - why `CAP_NET_ADMIN` is needed and how the container bounds privileges
+- [Deployment](https://m7kni.io/transceiver-exporter/deployment/) - Prometheus scrape configuration, systemd and container patterns
+- [Troubleshooting](https://m7kni.io/transceiver-exporter/troubleshooting/) - missing EEPROM metrics, driver support and `-Inf` dBm readings
 
 ## Maintainer
-* @rknightion (this continuation)
+
+- `@rknightion` (this continuation)
 
 ## Original authors
-The original transceiver-exporter and the underlying [go-ethtool](https://github.com/wobcom/go-ethtool) library were created at [wobcom](https://github.com/wobcom):
-* @fluepke
-* @BarbarossaTM
-* @vidister
+
+The original `transceiver-exporter` and the underlying
+[go-ethtool](https://github.com/wobcom/go-ethtool) library were created at
+[wobcom](https://github.com/wobcom):
+
+- `@fluepke`
+- `@BarbarossaTM`
+- `@vidister`

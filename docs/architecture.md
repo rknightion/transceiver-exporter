@@ -15,8 +15,8 @@ metrics path.
 2. `newMetricsHandler` (in [`main.go`](https://github.com/rknightion/transceiver-exporter/blob/main/main.go))
    builds a **fresh `prometheus.Registry`** and a fresh `TransceiverCollector` for this request
    only, parameterized by the current flag values (include/exclude lists and regexes, the
-   interface-features toggle, and the dBm power-unit toggle). Nothing is reused or cached across
-   requests.
+   interface-features toggle, and the dBm power-unit toggle). Only the collector health
+   metrics carry over from one request to the next; no reading is reused or cached.
 3. The registry's `Collect` invokes the collector, which:
    - **Enumerates interfaces** via `net.Interfaces()`, applying the loopback-always-excluded rule
      and the configured include/exclude filters (see

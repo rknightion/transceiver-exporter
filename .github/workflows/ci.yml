@@ -103,7 +103,7 @@ jobs:
           cache: false
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
+        uses: rknightion/.github/.github/actions/setup-just@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
 
       - name: Verify Weaver registry and generated semconv files
         run: just semconv-check </dev/null
@@ -159,7 +159,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
 
   # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
   # jobs can be added or renamed without re-touching protection.
@@ -169,7 +169,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
     with:
       enforce: true
 

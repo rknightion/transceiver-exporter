@@ -12,7 +12,7 @@ deadcode_version := "v0.54.0"
 # renovate: datasource=go depName=golang.org/x/vuln
 govulncheck_version := "v1.11.0"
 # renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
-goreleaser_version := "v2.20.6"
+goreleaser_version := "v2.20.7"
 
 # show the task surface
 default:

@@ -89,6 +89,10 @@ error:
 - If the handle opens but reading a specific interface fails, that one interface is skipped with
   `error fetching information for interface <name>: <error>`, logged at ERROR, and collection
   continues for the remaining interfaces.
+- If only the module EEPROM read is refused, the interface keeps its driver and feature metrics. The
+  exporter logs `error reading module EEPROM of interface <name>: <error>` once for that interface
+  and counts it on every collection, as `error_type="EPERM"` in
+  `io_m7kni_exporter_collector_errors_total`.
 
 In both cases **the HTTP response is still `200 OK`** — `/metrics` does not fail or return a
 non-2xx status because a capability is missing, it just serves fewer (or zero) transceiver series

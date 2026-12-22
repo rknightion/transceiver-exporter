@@ -248,7 +248,7 @@ func (t transceiverCollectorWrapper) Collect(ch chan<- prometheus.Metric) {
 	for {
 		select {
 		case err := <-errs:
-			log.Errorf("Error while collecting metrics: %v", err)
+			t.self.LogError(err)
 			met = append(met, err)
 		case failure := <-done:
 			t.self.Record(time.Since(start), met, failure)

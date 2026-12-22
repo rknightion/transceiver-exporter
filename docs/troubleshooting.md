@@ -13,7 +13,11 @@ description: Common transceiver-exporter failure modes — unsupported drivers, 
 ```text
 could not instantiate ethtool: <error>
 error fetching information for interface <name>: <error>
+error reading module EEPROM of interface <name>: <error>
 ```
+
+The last is logged once for each interface, and counted on every collection in
+`io_m7kni_exporter_collector_errors_total` with `error_type="EPERM"`.
 
 **Cause.** The process lacks `CAP_NET_ADMIN`. This is not surfaced as an HTTP error — the scrape
 still succeeds, it simply carries fewer or zero transceiver series. See

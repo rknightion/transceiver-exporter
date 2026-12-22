@@ -31,8 +31,10 @@ exporter has one collector, `transceiver`, which is the value of
   `errors_total` but does not fail the collection. A collection with no matching interface succeeds.
 - `error_type` is the Linux error name the kernel returned, such as `EPERM` or `EOPNOTSUPP`, or
   `_OTHER`.
-- A failure to read a module's EEPROM is **not** counted or treated as a failed collection. The
-  `ethtool` library hides it, so it looks the same as an interface with no transceiver.
+- A failed module EEPROM read adds to `errors_total` on every collection and is logged once for each
+  interface while the exporter runs. The interface keeps its other metrics, and the collection does
+  not fail. A driver with no module support (`EOPNOTSUPP`) or an empty cage reported as `ENODEV` is
+  not an error. Some drivers report an empty cage with another error, such as `EIO`, which is counted.
 - The values are kept in memory and start again when the exporter restarts. A collection runs only
   when something scrapes `/metrics`, so the last success also ages when nothing is scraping.
 

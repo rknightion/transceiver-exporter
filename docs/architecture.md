@@ -43,7 +43,8 @@ Collection failures are handled at two levels, both non-fatal to the HTTP respon
   [Permissions](permissions.md)) aborts the whole pass for that scrape; the response is still
   `200 OK`, just empty of transceiver metrics.
 - **Interface-level failure** (one interface's `NewInterface` call errors) is logged and that
-  interface is skipped; every other interface in the same scrape is unaffected.
+  interface is skipped; every other interface in the same scrape is unaffected. A failed module
+  EEPROM read is counted and keeps the interface's other metrics.
 
 Enumeration, filter, handle, interface and feature errors are carried on a dedicated channel to the
 collector wrapper, which logs them at ERROR level and counts them while collection continues. Some individual measurement errors are not logged; see [Metrics](metrics.md).

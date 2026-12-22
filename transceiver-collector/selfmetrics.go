@@ -3,11 +3,13 @@ package transceivercollector
 import (
 	"errors"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rknightion/transceiver-exporter/internal/telemetry/semconv"
+	log "github.com/sirupsen/logrus"
 	otelsemconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 	"golang.org/x/sys/unix"
 )
@@ -21,6 +23,9 @@ type SelfMetrics struct {
 	lastSuccess *prometheus.GaugeVec
 	duration    *prometheus.HistogramVec
 	errors      *prometheus.CounterVec
+
+	// eepromLogged holds the interfaces whose EEPROM failure has been logged.
+	eepromLogged sync.Map
 }
 
 // NewSelfMetrics returns metrics with no series: nothing is reported before the first collection,
@@ -43,6 +48,18 @@ func NewSelfMetrics() *SelfMetrics {
 			Help: semconv.IoM7kniExporterCollectorErrorsDescription,
 		}, nameAndError),
 	}
+}
+
+// LogError logs an error met while collecting. An unreadable EEPROM stays unreadable scrape after
+// scrape, so it is logged once for each interface; Record still counts it every time.
+func (s *SelfMetrics) LogError(err error) {
+	var eepromErr *EEPROMError
+	if errors.As(err, &eepromErr) {
+		if _, logged := s.eepromLogged.LoadOrStore(eepromErr.Interface, true); logged {
+			return
+		}
+	}
+	log.Errorf("Error while collecting metrics: %v", err)
 }
 
 // Record stores the outcome of one collection. errs holds every error it met; failure is nil

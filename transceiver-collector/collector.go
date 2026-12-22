@@ -367,18 +367,30 @@ func (t *TransceiverCollector) Collect(ch chan<- prometheus.Metric, errs chan er
 	var lastErr error
 	for _, ifaceName := range ifaceNames {
 		log.Debugln("Collecting metrics for interface", ifaceName)
-		iface, err := tool.NewInterface(ifaceName, true)
-		if err != nil {
+		if err := t.collectInterface(tool, moduleEEPROMErrno, ifaceName, ch, errs); err != nil {
 			failed++
-			lastErr = fmt.Errorf("error fetching information for interface %s: %w", ifaceName, err)
-			errs <- lastErr
-			continue
-		}
-		if iface != nil {
-			t.exportMetricsForInterface(iface, ch, errs)
+			lastErr = err
 		}
 	}
 	failure = interfaceFailure(len(ifaceNames), failed, lastErr)
+}
+
+// collectInterface exports what one interface offers and sends every error it meets on errs. It
+// returns an error only when nothing could be read. A failed EEPROM read keeps the other metrics.
+func (t *TransceiverCollector) collectInterface(reader interfaceReader, probe func(string) error, name string, ch chan<- prometheus.Metric, errs chan error) error {
+	iface, err := reader.NewInterface(name, false)
+	if err != nil {
+		if iface == nil || iface.DriverInfo == nil {
+			err = fmt.Errorf("error fetching information for interface %s: %w", name, err)
+			errs <- err
+			return err
+		}
+		if eepromErr := eepromError(name, err, probe); eepromErr != nil {
+			errs <- eepromErr
+		}
+	}
+	t.exportMetricsForInterface(iface, ch, errs)
+	return nil
 }
 
 func (t *TransceiverCollector) exportMetricsForInterface(iface *ethtool.Interface, ch chan<- prometheus.Metric, errs chan error) {

@@ -33,7 +33,8 @@ The tracker working model is `~/repos/agent-docs/docs/github-tracker.md` (mainta
   new metric is a new global, never assigned from `Collect` or `NewCollector`, never dependent on
   per-scrape state. The concurrency test in `collector_test.go` keeps running under `-race`.
 - A change to a metric name, label set or help text is a two-file change with `docs/metrics.md`, in
-  the same commit. `const prefix = "transceiver_exporter_"` is the only source of the prefix.
+  the same commit. Metric names and help text come from the
+  registry in `telemetry/registry` through `just semconv`, never typed into Go.
 - Unit pairs are added whole: laser power in both milliwatts and dBm (`milliwattsToDbm` in `util.go`),
   and alarm/warning high/low thresholds in fours.
 - No release number in Go source, `CHANGELOG.md` or `.release-please-manifest.json`: release-please owns

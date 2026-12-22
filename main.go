@@ -236,17 +236,24 @@ func newMetricsServer(addr string, handler http.Handler) *http.Server {
 
 type transceiverCollectorWrapper struct {
 	collector *transceivercollector.TransceiverCollector
+	self      *transceivercollector.SelfMetrics
 }
 
 func (t transceiverCollectorWrapper) Collect(ch chan<- prometheus.Metric) {
 	errs := make(chan error)
-	done := make(chan struct{})
+	done := make(chan error)
+	var met []error
+	start := time.Now()
 	go t.collector.Collect(ch, errs, done)
 	for {
 		select {
 		case err := <-errs:
 			log.Errorf("Error while collecting metrics: %v", err)
-		case <-done:
+			met = append(met, err)
+		case failure := <-done:
+			t.self.Record(time.Since(start), met, failure)
+			// Sent from here, after Record, so a scrape reports its own collection.
+			t.self.Collect(ch)
 			return
 		}
 	}
@@ -254,6 +261,7 @@ func (t transceiverCollectorWrapper) Collect(ch chan<- prometheus.Metric) {
 
 func (t transceiverCollectorWrapper) Describe(ch chan<- *prometheus.Desc) {
 	t.collector.Describe(ch)
+	t.self.Describe(ch)
 }
 
 func splitTrimmedInterfaces(raw string) []string {
@@ -270,6 +278,7 @@ func splitTrimmedInterfaces(raw string) []string {
 func newMetricsHandler(opts cliOptions, excludeRe, includeRe *regexp.Regexp) http.HandlerFunc {
 	excludedIfaceNames := splitTrimmedInterfaces(opts.excludeInterfaces)
 	includedIfaceNames := splitTrimmedInterfaces(opts.includeInterfaces)
+	selfMetrics := transceivercollector.NewSelfMetrics()
 
 	return func(w http.ResponseWriter, request *http.Request) {
 		registry := prometheus.NewRegistry()
@@ -284,6 +293,7 @@ func newMetricsHandler(opts cliOptions, excludeRe, includeRe *regexp.Regexp) htt
 		)
 		wrapper := &transceiverCollectorWrapper{
 			collector: transceiverCollector,
+			self:      selfMetrics,
 		}
 
 		registry.MustRegister(wrapper)

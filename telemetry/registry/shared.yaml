@@ -1,0 +1,9 @@
+# The names every exporter shares, from rknightion/.github. See .github/telemetry-names.md.
+# This exporter pushes no telemetry, so it imports no otel.sdk.exporter.* metric.
+imports:
+  metrics:
+    - io.m7kni.exporter.collector.last_success.timestamp
+    - io.m7kni.exporter.collector.duration
+    - io.m7kni.exporter.collector.errors
+  attribute_groups:
+    - registry.io.m7kni.exporter

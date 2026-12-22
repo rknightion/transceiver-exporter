@@ -133,6 +133,37 @@ func TestRunHealthcheck(t *testing.T) {
 	})
 }
 
+func TestMetricsHandlerReportsOnItsCollector(t *testing.T) {
+	scrape := func(handler http.HandlerFunc) string {
+		recorder := httptest.NewRecorder()
+		handler(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+		return recorder.Body.String()
+	}
+	const (
+		lastSuccess = `io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name="transceiver"}`
+		errorsTotal = `io_m7kni_exporter_collector_errors_total{error_type="_OTHER",io_m7kni_exporter_collector_name="transceiver"}`
+	)
+	excludeRe, includeRe, err := compileRegexes("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// No interface has this name, so the collection finds nothing, which is a success.
+	healthy := newMetricsHandler(cliOptions{includeInterfaces: "absent0"}, excludeRe, includeRe)
+	body := scrape(healthy)
+	if !strings.Contains(body, lastSuccess) || strings.Contains(body, "io_m7kni_exporter_collector_errors_total") {
+		t.Errorf("successful collection, got:\n%s", body)
+	}
+
+	// Including and excluding at once fails every collection. The counts outlive a scrape.
+	broken := newMetricsHandler(cliOptions{includeInterfaces: "absent0", excludeInterfaces: "absent1"}, excludeRe, includeRe)
+	scrape(broken)
+	body = scrape(broken)
+	if strings.Contains(body, lastSuccess) || !strings.Contains(body, errorsTotal+" 2\n") {
+		t.Errorf("failed collections, got:\n%s", body)
+	}
+}
+
 func TestRunVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run(context.Background(), []string{"-version"}, &stdout, &stderr)

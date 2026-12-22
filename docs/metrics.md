@@ -5,14 +5,48 @@ description: Every metric transceiver-exporter emits, with its labels, type, uni
 
 # Metrics Reference
 
-All metrics are **Gauges**, prefixed `transceiver_exporter_`, and derived from
+The metrics about interfaces and optics are **Gauges**, prefixed `transceiver_exporter_`, and derived from
 [`transceiver-collector/collector.go`](https://github.com/rknightion/transceiver-exporter/blob/main/transceiver-collector/collector.go).
-Every metric carries an `interface` label naming the NIC it was read from; laser measurements
+The exporter also [reports on its own collector](#collector-health). Every interface and optics metric carries an `interface` label naming the NIC it was read from; laser measurements
 additionally carry `laser_index` (a transceiver can have more than one laser, e.g. parallel-fiber
 QSFP optics).
 
 There is no background collection loop: everything below is read fresh, synchronously, on every
 scrape of `/metrics`.
+
+## Collector health
+
+These use the names every exporter shares, so one dashboard and one alert rule cover them all. The
+exporter has one collector, `transceiver`, which is the value of
+`io_m7kni_exporter_collector_name` on each.
+
+| Metric | Type | Extra labels | Meaning |
+|---|---|---|---|
+| `io_m7kni_exporter_collector_last_success_timestamp_seconds` | gauge | none | Unix time of the last collection that did not fail. Absent until the first one. |
+| `io_m7kni_exporter_collector_duration_seconds` | histogram | `error_type` on failures | How long each collection took. Its count is the number of collections. |
+| `io_m7kni_exporter_collector_errors_total` | counter | `error_type` | Errors met, including those that did not fail the collection. Absent until the first one. |
+
+- A collection fails when the filters or `ethtool` cannot be set up, or when there are interfaces to
+  read and none of them can be read. One unreadable interface or a failed feature query adds to
+  `errors_total` but does not fail the collection. A collection with no matching interface succeeds.
+- `error_type` is the Linux error name the kernel returned, such as `EPERM` or `EOPNOTSUPP`, or
+  `_OTHER`.
+- A failure to read a module's EEPROM is **not** counted or treated as a failed collection. The
+  `ethtool` library hides it, so it looks the same as an interface with no transceiver.
+- The values are kept in memory and start again when the exporter restarts. A collection runs only
+  when something scrapes `/metrics`, so the last success also ages when nothing is scraping.
+
+To alert on a collector that has stopped succeeding:
+
+```promql
+time() - io_m7kni_exporter_collector_last_success_timestamp_seconds > 600
+```
+
+A collector that has never succeeded has no such series, so pair it with the failures:
+
+```promql
+rate(io_m7kni_exporter_collector_duration_seconds_count{error_type!=""}[10m]) > 0
+```
 
 ## Emission conditions
 
@@ -39,7 +73,7 @@ Not every metric appears for every interface, by design:
   that measurement's `SupportsThresholds()` is true and the threshold read succeeds. The matching
   `*_supports_thresholds_bool` metric is emitted alongside a successfully read value.
 
-A failure reading one interface (permission denied, a driver error) is logged and skipped — it
+A failure reading one interface (permission denied, a driver error) is logged, counted and skipped — it
 does not stop metrics for other interfaces. See [Troubleshooting](troubleshooting.md).
 
 ## Driver info

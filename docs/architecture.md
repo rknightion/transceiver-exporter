@@ -27,6 +27,8 @@ metrics path.
      driver info (`ETHTOOL_GDRVINFO`-equivalent) and the module EEPROM
      (`get_module_info`/`get_module_eeprom`) over `SIOCETHTOOL` ioctls.
    - Converts what comes back into Prometheus gauges and writes them to the metrics channel.
+   The wrapper then records the collection's duration and errors and writes the
+   [collector health](metrics.md#collector-health) metrics, which last for the life of the process.
 4. `promhttp.HandlerFor` serializes the registry's collected metrics into the Prometheus text
    exposition format and writes the HTTP response.
 
@@ -43,13 +45,12 @@ Collection failures are handled at two levels, both non-fatal to the HTTP respon
 - **Interface-level failure** (one interface's `NewInterface` call errors) is logged and that
   interface is skipped; every other interface in the same scrape is unaffected.
 
-Handle and interface errors are carried on a dedicated channel to the collector wrapper, which logs
-them at ERROR level while collection continues. Enumeration and filter errors are logged by the
-collector. Some individual measurement errors are not logged; see [Metrics](metrics.md).
+Enumeration, filter, handle, interface and feature errors are carried on a dedicated channel to the
+collector wrapper, which logs them at ERROR level and counts them while collection continues. Some individual measurement errors are not logged; see [Metrics](metrics.md).
 
 ## Why per-scrape, not a polling loop
 
-There is no interval, no ticker, and no in-memory metric cache: each scrape does the ioctl work
+There is no interval, no ticker, and no cache of readings: each scrape does the ioctl work
 fresh. This keeps the implementation simple and the data always current as of the scrape instant,
 at the cost of the ioctl work happening on the Prometheus scrape's own request latency rather than
 being amortized in the background. In practice this is cheap — the ioctl calls are local kernel

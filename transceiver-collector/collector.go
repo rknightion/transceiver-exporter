@@ -341,42 +341,65 @@ func (t *TransceiverCollector) getMonitoredInterfaces() ([]string, error) {
 	return ifaceNames, nil
 }
 
-// Collect implements prometheus.Collector interface's Collect function
-func (t *TransceiverCollector) Collect(ch chan<- prometheus.Metric, errs chan error, done chan struct{}) {
+// Collect reads every monitored interface. It sends each error it meets on errs and then, once, on
+// done: the error that failed the whole collection, or nil.
+func (t *TransceiverCollector) Collect(ch chan<- prometheus.Metric, errs chan error, done chan error) {
+	var failure error
 	defer func() {
-		done <- struct{}{}
+		done <- failure
 	}()
 
 	ifaceNames, err := t.getMonitoredInterfaces()
 	if err != nil {
-		log.Error(err.Error())
+		failure = err
+		errs <- failure
 		return
 	}
 	tool, err := ethtool.NewEthtool()
 	if err != nil {
-		errs <- fmt.Errorf("could not instantiate ethtool: %w", err)
+		failure = fmt.Errorf("could not instantiate ethtool: %w", err)
+		errs <- failure
 		return
 	}
 	defer tool.Close()
 
+	failed := 0
+	var lastErr error
 	for _, ifaceName := range ifaceNames {
 		log.Debugln("Collecting metrics for interface", ifaceName)
-		iface, err := tool.NewInterface(ifaceName, true)
-		if err != nil {
-			errs <- fmt.Errorf("error fetching information for interface %s: %w", ifaceName, err)
-			continue
-		}
-		if iface != nil {
-			t.exportMetricsForInterface(iface, ch)
+		if err := t.collectInterface(tool, moduleEEPROMErrno, ifaceName, ch, errs); err != nil {
+			failed++
+			lastErr = err
 		}
 	}
+	failure = interfaceFailure(len(ifaceNames), failed, lastErr)
 }
 
-func (t *TransceiverCollector) exportMetricsForInterface(iface *ethtool.Interface, ch chan<- prometheus.Metric) {
+// collectInterface exports what one interface offers and sends every error it meets on errs. It
+// returns an error only when nothing could be read. A failed EEPROM read keeps the other metrics.
+func (t *TransceiverCollector) collectInterface(reader interfaceReader, probe func(string) error, name string, ch chan<- prometheus.Metric, errs chan error) error {
+	iface, err := reader.NewInterface(name, false)
+	if err != nil {
+		if iface == nil || iface.DriverInfo == nil {
+			err = fmt.Errorf("error fetching information for interface %s: %w", name, err)
+			errs <- err
+			return err
+		}
+		if eepromErr := eepromError(name, err, probe); eepromErr != nil {
+			errs <- eepromErr
+		}
+	}
+	t.exportMetricsForInterface(iface, ch, errs)
+	return nil
+}
+
+func (t *TransceiverCollector) exportMetricsForInterface(iface *ethtool.Interface, ch chan<- prometheus.Metric, errs chan error) {
 	if t.collectInterfaceFeatures {
 		log.Debugln("Getting Interface features for", iface.Name)
 		features, err := iface.GetFeatures()
-		if err == nil {
+		if err != nil {
+			errs <- fmt.Errorf("error fetching features for interface %s: %w", iface.Name, err)
+		} else {
 			for name, status := range features {
 				ch <- prometheus.MustNewConstMetric(interfaceFeatureAvailableDesc, prometheus.GaugeValue, boolToFloat64(status.Available), iface.Name, name)
 				ch <- prometheus.MustNewConstMetric(interfaceFeatureActiveDesc, prometheus.GaugeValue, boolToFloat64(status.Active), iface.Name, name)
@@ -394,11 +417,11 @@ func (t *TransceiverCollector) exportMetricsForInterface(iface *ethtool.Interfac
 func exportDriverInfoMetricsForInterface(ifaceName string, driverInfo *ethtool.DriverInfo, ch chan<- prometheus.Metric) {
 	log.Debugln("Exporting Driver Info Metrics for", ifaceName)
 
-	ch <- prometheus.MustNewConstMetric(driverDesc, prometheus.GaugeValue, 1, ifaceName, driverInfo.DriverName)
-	ch <- prometheus.MustNewConstMetric(driverVersionDesc, prometheus.GaugeValue, 1, ifaceName, driverInfo.DriverVersion)
-	ch <- prometheus.MustNewConstMetric(firmwareVersionDesc, prometheus.GaugeValue, 1, ifaceName, driverInfo.FirmwareVersion)
-	ch <- prometheus.MustNewConstMetric(busInfoDesc, prometheus.GaugeValue, 1, ifaceName, driverInfo.BusInfo)
-	ch <- prometheus.MustNewConstMetric(expansionRomVersionDesc, prometheus.GaugeValue, 1, ifaceName, driverInfo.ExpansionRomVersion)
+	ch <- prometheus.MustNewConstMetric(driverDesc, prometheus.GaugeValue, 1, ifaceName, cString(driverInfo.DriverName))
+	ch <- prometheus.MustNewConstMetric(driverVersionDesc, prometheus.GaugeValue, 1, ifaceName, cString(driverInfo.DriverVersion))
+	ch <- prometheus.MustNewConstMetric(firmwareVersionDesc, prometheus.GaugeValue, 1, ifaceName, cString(driverInfo.FirmwareVersion))
+	ch <- prometheus.MustNewConstMetric(busInfoDesc, prometheus.GaugeValue, 1, ifaceName, cString(driverInfo.BusInfo))
+	ch <- prometheus.MustNewConstMetric(expansionRomVersionDesc, prometheus.GaugeValue, 1, ifaceName, cString(driverInfo.ExpansionRomVersion))
 }
 
 func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string, rom eeprom.EEPROM, ch chan<- prometheus.Metric) {

@@ -33,6 +33,9 @@ const IdentifierKey = attribute.Key("identifier")
 // InterfaceKey is interface: Name of the Linux network interface.
 const InterfaceKey = attribute.Key("interface")
 
+// IoM7kniExporterCollectorNameKey is io.m7kni.exporter.collector.name: Name of the collector, the unit inside the exporter that fetches one area.
+const IoM7kniExporterCollectorNameKey = attribute.Key("io.m7kni.exporter.collector.name")
+
 // LaserIndexKey is laser_index: Zero-based index of the laser channel on the transceiver.
 const LaserIndexKey = attribute.Key("laser_index")
 

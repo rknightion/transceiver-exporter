@@ -4,6 +4,13 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track the shared exporter registry in rknightion/.github.",
+      "managerFilePatterns": ["/^telemetry/registry/manifest\\.yaml$/"],
+      "matchStrings": ["https://github\\.com/(?<depName>rknightion/\\.github)\\.git@(?<currentValue>v[^\\[]+)\\["],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
       "description": "Track digest-pinned tool and container versions in justfile and semconv.just.",
       "managerFilePatterns": ["/^(?:justfile|semconv\\.just)$/"],
       "matchStrings": [

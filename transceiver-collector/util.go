@@ -1,6 +1,15 @@
 package transceivercollector
 
-import "math"
+import (
+	"math"
+	"strings"
+)
+
+// cString ends s at its first NUL, as the kernel's NUL-terminated fields do.
+func cString(s string) string {
+	s, _, _ = strings.Cut(s, "\x00")
+	return s
+}
 
 func contains(l []string, test string) bool {
 	for _, item := range l {

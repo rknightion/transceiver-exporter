@@ -99,8 +99,10 @@ and deployment options.
 
 ## What it collects
 
-All metrics are Prometheus gauges prefixed with `transceiver_exporter_`, labelled by `interface`
-(and `laser_index` for per-laser optical readings).
+Interface and optics metrics are Prometheus gauges prefixed with `transceiver_exporter_`, labelled
+by `interface` (and `laser_index` for per-laser optical readings). The exporter also reports the last
+success, duration and errors of its own collector as `io_m7kni_exporter_collector_*`, under names
+shared with other exporters.
 
 | Area | Metrics collected |
 |---|---|

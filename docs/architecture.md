@@ -5,9 +5,9 @@ description: How transceiver-exporter talks to ethtool and what happens during o
 
 # Architecture
 
-`transceiver-exporter` is a single Go binary with no background collection loop, caching layer or
-persistent state between scrapes. Collection happens synchronously for each HTTP request to the
-metrics path.
+`transceiver-exporter` is a single Go binary with no background collection loop or cache of
+readings. Collection happens synchronously for each HTTP request to the metrics path. Collector
+health metrics and the record of logged EEPROM errors persist between scrapes.
 
 ## Request path
 
@@ -15,15 +15,14 @@ metrics path.
 2. `newMetricsHandler` (in [`main.go`](https://github.com/rknightion/transceiver-exporter/blob/main/main.go))
    builds a **fresh `prometheus.Registry`** and a fresh `TransceiverCollector` for this request
    only, parameterized by the current flag values (include/exclude lists and regexes, the
-   interface-features toggle, and the dBm power-unit toggle). Only the collector health
-   metrics carry over from one request to the next; no reading is reused or cached.
+   interface-features toggle, and the dBm power-unit toggle). No reading is reused or cached.
 3. The registry's `Collect` invokes the collector, which:
    - **Enumerates interfaces** via `net.Interfaces()`, applying the loopback-always-excluded rule
      and the configured include/exclude filters (see
      [Configuration](configuration.md#interface-filtering-rules)).
    - **Opens one `ethtool` handle** (`ethtool.NewEthtool()`, from
      [`wobcom/go-ethtool`](https://github.com/wobcom/go-ethtool)) for the whole scrape.
-   - **For each surviving interface**, calls `tool.NewInterface(name, true)`, which pulls both the
+   - **For each surviving interface**, calls `tool.NewInterface(name, false)`, which pulls both the
      driver info (`ETHTOOL_GDRVINFO`-equivalent) and the module EEPROM
      (`get_module_info`/`get_module_eeprom`) over `SIOCETHTOOL` ioctls.
    - Converts what comes back into Prometheus gauges and writes them to the metrics channel.
@@ -42,12 +41,14 @@ Collection failures are handled at two levels, both non-fatal to the HTTP respon
 - **Handle-level failure** (opening `ethtool` itself fails — see
   [Permissions](permissions.md)) aborts the whole pass for that scrape; the response is still
   `200 OK`, just empty of transceiver metrics.
-- **Interface-level failure** (one interface's `NewInterface` call errors) is logged and that
-  interface is skipped; every other interface in the same scrape is unaffected. A failed module
-  EEPROM read is counted and keeps the interface's other metrics.
+- **Interface-level failure** reading driver information is logged and that interface is skipped;
+  every other interface in the same scrape is unaffected. A failed module EEPROM read keeps the
+  interface's other metrics. See [collector health](metrics.md#collector-health) for how EEPROM
+  errors are counted and logged.
 
 Enumeration, filter, handle, interface and feature errors are carried on a dedicated channel to the
-collector wrapper, which logs them at ERROR level and counts them while collection continues. Some individual measurement errors are not logged; see [Metrics](metrics.md).
+collector wrapper, which logs them at ERROR level and counts them while collection continues. Some
+individual measurement errors are not logged; see [Metrics](metrics.md).
 
 ## Why per-scrape, not a polling loop
 

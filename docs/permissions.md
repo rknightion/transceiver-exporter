@@ -7,7 +7,7 @@ description: The CAP_NET_ADMIN requirement for reading transceiver EEPROM, how t
 
 Reading transceiver diagnostics is not a plain unprivileged network read. `transceiver-exporter`
 issues `SIOCETHTOOL` ioctls against each interface to fetch driver info and EEPROM contents, and
-**`CAP_NET_ADMIN` is required for those ioctls to succeed**. This page covers what to grant, how to
+**`CAP_NET_ADMIN` is required to read EEPROM**. This page covers what to grant, how to
 grant only that, and what the exporter does when it doesn't have it.
 
 ## What's required
@@ -18,8 +18,8 @@ grant only that, and what the exporter does when it doesn't have it.
 | Bare binary | `CAP_NET_ADMIN` via `setcap` on the binary, or run as root |
 | systemd unit | `AmbientCapabilities=CAP_NET_ADMIN` + `CapabilityBoundingSet=CAP_NET_ADMIN` |
 
-There is no partial-functionality mode that needs less than this — driver info alone does not
-require it, but EEPROM/DOM reads do, and both go through the same ioctl path in practice.
+Without this grant, driver information and interface features can still be reported when their
+queries succeed, but EEPROM and DOM readings are unavailable.
 
 ## Docker: runs as root, not a distroless non-root user
 
@@ -37,9 +37,8 @@ pair `cap_drop: [ALL]` with `cap_add: [NET_ADMIN]`, so the process is root but h
 capability beyond what an unprivileged process gets. Compose additionally sets
 `security_opt: [no-new-privileges:true]` and `read_only: true`.
 
-**Do not drop `NET_ADMIN` to "harden" the container further** — without it, `ethtool.NewEthtool()`
-or the per-interface `ethtool` calls fail (see below), and you get a container that starts and
-serves `/metrics` but reports nothing useful.
+Keep `NET_ADMIN` when you need transceiver readings. Without it, the container can start and serve
+`/metrics` while EEPROM reads fail (see below).
 
 `--network host` (required for interface visibility — see [Getting Started](getting-started.md))
 means the container also shares the host's network namespace, which is a broader grant than
@@ -94,7 +93,7 @@ error:
   and counts it on every collection, as `error_type="EPERM"` in
   `io_m7kni_exporter_collector_errors_total`.
 
-In both cases **the HTTP response is still `200 OK`** — `/metrics` does not fail or return a
+In these cases **the HTTP response is still `200 OK`** - `/metrics` does not fail or return a
 non-2xx status because a capability is missing, it just serves fewer (or zero) transceiver series
 than expected. A Prometheus target that shows "up" with a plausible scrape duration but no
 `transceiver_exporter_identifier_info` series at all is the signature of this failure mode; check

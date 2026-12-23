@@ -19,10 +19,9 @@ No. `ethtool`'s `SIOCETHTOOL` ioctl interface is Linux-specific. Release binarie
 
 ## Why does it need `CAP_NET_ADMIN` just to read data?
 
-`SIOCETHTOOL` ioctls (which cover both driver info and module EEPROM reads) require
-`CAP_NET_ADMIN` on this exporter's code path, even though the exporter itself only performs reads
-and never reconfigures an interface. See [Permissions](permissions.md) for how to grant only that
-capability rather than running the whole process as root.
+The module EEPROM read requires `CAP_NET_ADMIN`, even though the exporter only performs reads and
+never reconfigures an interface. Driver information and features can still be reported if their
+queries succeed. See [Permissions](permissions.md) for how to grant the capability.
 
 ## Why does the container run as root?
 

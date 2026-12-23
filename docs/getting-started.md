@@ -15,8 +15,8 @@ confirming metrics land on `/metrics`.
 - At least one NIC with a **pluggable transceiver** whose driver implements the `ethtool`
   `get_module_info`/`get_module_eeprom` operations. Most mainstream NIC drivers do; see
   [Troubleshooting](troubleshooting.md) if a given interface yields no transceiver metrics.
-- **`CAP_NET_ADMIN`**, or root — required for the `SIOCETHTOOL` ioctl the exporter uses to read
-  driver info and EEPROM. See [Permissions](permissions.md) before deploying anywhere that isn't a
+- **`CAP_NET_ADMIN`**, or root - required for the `SIOCETHTOOL` ioctl the exporter uses to read
+  EEPROM. See [Permissions](permissions.md) before deploying anywhere that isn't a
   quick local test.
 
 ## Run it

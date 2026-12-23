@@ -75,10 +75,12 @@ Not every metric appears for every interface, by design:
   that measurement's `SupportsThresholds()` is true and the threshold read succeeds. The matching
   `*_supports_thresholds_bool` metric is emitted alongside a successfully read value.
 
-A failure reading one interface (permission denied, a driver error) is logged, counted and skipped — it
-does not stop metrics for other interfaces. See [Troubleshooting](troubleshooting.md).
+If driver information cannot be read for an interface, the error is logged and counted, and the
+interface is skipped. Other interfaces are still collected. See [Troubleshooting](troubleshooting.md).
 
 ## Driver info
+
+Driver information labels end at the first NUL byte returned by the driver.
 
 | Metric | Labels | Value | Meaning |
 |---|---|---|---|

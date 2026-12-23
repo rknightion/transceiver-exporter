@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.1.0](https://github.com/rknightion/transceiver-exporter/compare/v2.0.3...v2.1.0) (2026-12-23)
+
+
+### Features
+
+* report collector health under the shared exporter names ([#333](https://github.com/rknightion/transceiver-exporter/issues/333)) ([bf8b9c5](https://github.com/rknightion/transceiver-exporter/commit/bf8b9c5c05f89706103855cd9f2b94db35696043))
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#336](https://github.com/rknightion/transceiver-exporter/issues/336)) ([8a43aaa](https://github.com/rknightion/transceiver-exporter/commit/8a43aaa500f3fe05b97941dd97d84b70c6cdb77a))
+
+
+### Documentation
+
+* refresh documentation for changes since v2.0.3 ([#337](https://github.com/rknightion/transceiver-exporter/issues/337)) ([4e1677b](https://github.com/rknightion/transceiver-exporter/commit/4e1677bb04b61e83d2a231d6d170ee9b29a2c814))
+
+
+### Build & CI
+
+* check the docs and give every page a kind and a reader ([#339](https://github.com/rknightion/transceiver-exporter/issues/339)) ([a3f6e4f](https://github.com/rknightion/transceiver-exporter/commit/a3f6e4fe3c3801041f9ccbc4681f97360111a983))
+
 ## [2.0.3](https://github.com/rknightion/transceiver-exporter/compare/v2.0.2...v2.0.3) (2026-12-20)
 
 

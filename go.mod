@@ -9,7 +9,7 @@ require (
 	github.com/wobcom/go-ethtool v1.0.2
 	go.opentelemetry.io/otel v1.48.0
 	go.yaml.in/yaml/v4 v4.0.0
-	golang.org/x/sys v0.48.0
+	golang.org/x/sys v0.51.0
 )
 
 require (

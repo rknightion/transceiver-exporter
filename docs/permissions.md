@@ -1,6 +1,8 @@
 ---
 title: Permissions
 description: The CAP_NET_ADMIN requirement for reading transceiver EEPROM, how to grant it minimally, and what happens without it.
+kind: guide
+reader: operator
 ---
 
 # Permissions

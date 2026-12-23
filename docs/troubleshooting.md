@@ -1,6 +1,8 @@
 ---
 title: Troubleshooting
 description: Common transceiver-exporter failure modes — unsupported drivers, permission errors, missing transceivers, and missing DOM data.
+kind: guide
+reader: operator
 ---
 
 # Troubleshooting

@@ -1,6 +1,8 @@
 ---
 title: Architecture
 description: How transceiver-exporter talks to ethtool and what happens during one scrape.
+kind: explanation
+reader: operator
 ---
 
 # Architecture

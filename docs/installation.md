@@ -1,6 +1,8 @@
 ---
 title: Installation
 description: Install transceiver-exporter from a release binary, container image, Docker Compose, or build it from source.
+kind: guide
+reader: operator
 ---
 
 # Installation

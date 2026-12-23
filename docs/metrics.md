@@ -1,6 +1,8 @@
 ---
 title: Metrics
 description: Every metric transceiver-exporter emits, with its labels, type, unit and meaning.
+kind: reference
+reader: user
 ---
 
 # Metrics Reference

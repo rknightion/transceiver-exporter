@@ -1,6 +1,8 @@
 ---
 title: Configuration
 description: Every transceiver-exporter command-line flag, its default, and what it controls.
+kind: reference
+reader: operator
 ---
 
 # Configuration Reference

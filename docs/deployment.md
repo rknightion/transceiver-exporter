@@ -1,6 +1,8 @@
 ---
 title: Deployment
 description: Running transceiver-exporter as a Kubernetes DaemonSet or a systemd unit, and the Prometheus scrape config for either.
+kind: guide
+reader: operator
 ---
 
 # Deployment

@@ -1,6 +1,8 @@
 ---
 title: Getting Started
 description: Run transceiver-exporter, scrape it, and see your first transceiver metric.
+kind: guide
+reader: operator
 ---
 
 # Getting Started

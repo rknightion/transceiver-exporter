@@ -1,6 +1,8 @@
 ---
 title: Security
 description: Reporting vulnerabilities, and the privilege and network exposure this exporter carries.
+kind: explanation
+reader: operator
 ---
 
 # Security

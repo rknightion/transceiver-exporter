@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the docs
-        uses: rknightion/.github/.github/actions/docs-check@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
+        uses: rknightion/.github/.github/actions/docs-check@257cc4ef4873e83d71b3f6b764a94ced14d95bc9 # v1.65.1
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -106,7 +106,7 @@ jobs:
           cache: false
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
+        uses: rknightion/.github/.github/actions/setup-just@257cc4ef4873e83d71b3f6b764a94ced14d95bc9 # v1.65.1
 
       - name: Verify Weaver registry and generated semconv files
         run: just semconv-check </dev/null
@@ -162,7 +162,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@257cc4ef4873e83d71b3f6b764a94ced14d95bc9 # v1.65.1
 
   # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
   # jobs can be added or renamed without re-touching protection.
@@ -172,7 +172,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@257cc4ef4873e83d71b3f6b764a94ced14d95bc9 # v1.65.1
     with:
       enforce: true
 

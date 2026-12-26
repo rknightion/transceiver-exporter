@@ -90,7 +90,10 @@ a configuration issue.
 of `0` means the module itself has no DOM data to give — there is nothing further to configure.
 On a DOM-capable module, check `transceiver_exporter_laser_supports_monitoring_bool` for each
 laser. A value of `0` means the laser has no monitoring support, so it has no per-laser readings.
-A value of `1` means the laser supports monitoring.
+A value of `1` means the laser supports monitoring. If a supported measurement is missing, check
+the process log for `error reading` with the interface and reading, then compare with
+`ethtool -m <interface>` on the host. See [collector health](metrics.md#collector-health) for how
+these errors are counted.
 
 ## Threshold metrics missing for a value that IS present
 
@@ -103,9 +106,7 @@ reports the live reading and leaves out the failed thresholds.
 
 **Fix.** Check the support metric for that measurement. For a failed read, check the process log
 for the interface and the read that failed, then compare with `ethtool -m <interface>` on the host.
-Failed measurement and threshold reads both increment the
-[collector error counter](metrics.md#collector-health). They do not hide other readings or fail
-the scrape.
+See [collector health](metrics.md#collector-health) for how failed reads are counted.
 
 ## dBm conversion produces `-Inf`
 

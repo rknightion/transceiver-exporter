@@ -38,6 +38,11 @@ exporter has one collector, `transceiver`, which is the value of
   interface while the exporter runs. The interface keeps its other metrics, and the collection does
   not fail. A driver with no module support (`EOPNOTSUPP`) or an empty cage reported as `ENODEV` is
   not an error. Some drivers report an empty cage with another error, such as `EIO`, which is counted.
+- A failed optical measurement or threshold read is logged and adds to `errors_total` on every
+  collection. The log names the interface and reading, but not the laser index or decoder error
+  text. If the error contains a Linux errno, the log includes it and `error_type` uses its name;
+  otherwise `error_type` is `_OTHER`. These errors do not fail the collection, so the last success
+  timestamp can advance even when optical readings are missing.
 - The values are kept in memory and start again when the exporter restarts. A collection runs only
   when something scrapes `/metrics`, so the last success also ages when nothing is scraping.
 
@@ -69,7 +74,8 @@ Not every metric appears for every interface, by design:
   for that interface.
 - **DOM metrics** (module temperature/voltage and per-laser metrics) appear only when the module
   supports monitoring. A transceiver without digital diagnostics still yields the identity metrics
-  above, but none of these.
+  above, but none of these. A failed measurement read also omits that value and its threshold
+  support and threshold metrics, while other readings remain available.
 - **Per-laser measurements** appear only when the laser supports monitoring and the individual read
   succeeds. The [per-laser support gauge](#per-laser-metrics) is emitted even when a laser has no
   readings.

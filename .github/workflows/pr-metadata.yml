@@ -18,7 +18,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/pr-metadata.yml@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+    uses: rknightion/.github/.github/workflows/pr-metadata.yml@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
     with:
       runs-on: ubuntu-latest
       harden: true
@@ -33,7 +33,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
+    uses: rknightion/.github/.github/workflows/ac-evidence.yml@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
 
   pr-metadata-success:
     name: pr-metadata-success

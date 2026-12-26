@@ -170,12 +170,15 @@ func serve(ctx context.Context, opts cliOptions, excludeRe, includeRe *regexp.Re
 	escapedVersion := html.EscapeString(version)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<html>
-            <head><title>transceiver-exporter (Version ` + escapedVersion + `)</title></head>
-            <body>
-            <h1>transceiver-exporter</h1>
-            </body>
-            </html>`))
+		_, _ = w.Write([]byte(`<!DOCTYPE html>
+<html lang="en">
+<head><title>transceiver-exporter (Version ` + escapedVersion + `)</title></head>
+<body>
+  <main>
+    <h1>transceiver-exporter</h1>
+  </main>
+</body>
+</html>`))
 	})
 	mux.HandleFunc(opts.metricsPath, newMetricsHandler(opts, excludeRe, includeRe))
 

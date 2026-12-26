@@ -1,11 +1,19 @@
 package transceivercollector
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/wobcom/go-ethtool"
+	"github.com/wobcom/go-ethtool/eeprom"
+	"github.com/wobcom/go-ethtool/eeprom/sff8472"
+	"github.com/wobcom/go-ethtool/eeprom/sff8636"
 )
 
 // collectDescs runs Describe and returns the emitted descriptor strings.
@@ -73,6 +81,72 @@ func TestDescribeConcurrent(t *testing.T) {
 	}
 	for i := 0; i < goroutines; i++ {
 		<-done
+	}
+}
+
+type fakeLaserEEPROM struct {
+	eeprom.EEPROM
+	monitoring bool
+	lasers     []eeprom.Laser
+}
+
+func (rom fakeLaserEEPROM) SupportsMonitoring() bool  { return rom.monitoring }
+func (rom fakeLaserEEPROM) GetLasers() []eeprom.Laser { return rom.lasers }
+
+// eepromScrapeCollector replaces hardware discovery with synthetic interfaces.
+type eepromScrapeCollector struct {
+	*TransceiverCollector
+	roms map[string]eeprom.EEPROM
+}
+
+func (c eepromScrapeCollector) Collect(ch chan<- prometheus.Metric) {
+	for name, rom := range c.roms {
+		c.exportMetricsForInterface(&ethtool.Interface{Name: name, Eeprom: rom}, ch, nil)
+	}
+}
+
+func TestScrapeLaserMonitoringSupport(t *testing.T) {
+	lasers := []eeprom.Laser{
+		&sff8636.Laser{
+			Bias:    &sff8636.Measurement{Value: 2},
+			TxPower: &sff8636.Measurement{Value: 1},
+			RxPower: &sff8636.Measurement{Value: 1},
+		},
+		&sff8472.Laser{},
+	}
+	rom := &sff8636.EEPROM{
+		ExtendedIdentifier: &sff8636.ExtendedIdentifier{},
+		FreeSideMonitors:   &sff8636.FreeSideMonitors{},
+	}
+	registry := prometheus.NewPedanticRegistry()
+	registry.MustRegister(eepromScrapeCollector{
+		TransceiverCollector: &TransceiverCollector{},
+		roms: map[string]eeprom.EEPROM{
+			"optic-test": fakeLaserEEPROM{EEPROM: rom, monitoring: true, lasers: lasers},
+			"no-dom":     fakeLaserEEPROM{EEPROM: rom, monitoring: false, lasers: lasers},
+		},
+	})
+	recorder := httptest.NewRecorder()
+	promhttp.HandlerFor(registry, promhttp.HandlerOpts{}).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("scrape returned HTTP %d: %s", recorder.Code, recorder.Body)
+	}
+
+	const metric = "transceiver_exporter_laser_supports_monitoring_bool"
+	var got []string
+	for line := range strings.SplitSeq(recorder.Body.String(), "\n") {
+		if strings.HasPrefix(line, metric+"{") || strings.HasPrefix(line, "# TYPE "+metric+" ") {
+			got = append(got, line)
+		}
+	}
+	slices.Sort(got)
+	want := []string{
+		"# TYPE " + metric + " gauge",
+		metric + `{interface="optic-test",laser_index="0"} 1`,
+		metric + `{interface="optic-test",laser_index="1"} 0`,
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("laser monitoring exposition = %q, want %q", got, want)
 	}
 }
 

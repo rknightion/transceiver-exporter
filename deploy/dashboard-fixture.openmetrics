@@ -1,0 +1,9 @@
+io_m7kni_exporter_collector_last_success_timestamp_seconds{instance="sample-mw",job="transceiver-exporter",io_m7kni_exporter_collector_name="transceiver"} 1699999960 1700000000
+transceiver_exporter_module_temperature_degrees_celsius{instance="sample-mw",job="transceiver-exporter",interface="sample-optic"} 42 1700000000
+transceiver_exporter_module_voltage_volts{instance="sample-mw",job="transceiver-exporter",interface="sample-optic"} 3.3 1700000000
+transceiver_exporter_laser_bias_current_milliamperes{instance="sample-mw",job="transceiver-exporter",interface="sample-optic",laser_index="0"} 5 1700000000
+transceiver_exporter_laser_rx_power_milliwatts{instance="sample-mw",job="transceiver-exporter",interface="sample-optic",laser_index="0"} 0.4 1700000000
+transceiver_exporter_laser_tx_power_milliwatts{instance="sample-mw",job="transceiver-exporter",interface="sample-optic",laser_index="0"} 0.5 1700000000
+transceiver_exporter_laser_rx_power_dbm{instance="sample-dbm",job="transceiver-exporter",interface="sample-optic",laser_index="0"} -4 1700000000
+transceiver_exporter_laser_tx_power_dbm{instance="sample-dbm",job="transceiver-exporter",interface="sample-optic",laser_index="0"} -3 1700000000
+# EOF

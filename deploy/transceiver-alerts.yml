@@ -1,0 +1,40 @@
+groups:
+  - name: transceiver-exporter
+    rules:
+      - alert: TransceiverCollectorNotSucceeding
+        expr: |
+          (time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name="transceiver"} >= 600)
+          or
+          (
+            sum without (error_type) (
+              increase(io_m7kni_exporter_collector_duration_seconds_count{io_m7kni_exporter_collector_name="transceiver",error_type!=""}[10m])
+            ) > 0
+            unless io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name="transceiver"}
+          )
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Transceiver collection is not succeeding on {{ $labels.instance }}"
+
+      - alert: TransceiverModuleTemperatureAlarm
+        expr: |
+          (transceiver_exporter_module_temperature_degrees_celsius > transceiver_exporter_module_temperature_high_alarm_threshold_degrees_celsius)
+          or
+          (transceiver_exporter_module_temperature_degrees_celsius < transceiver_exporter_module_temperature_low_alarm_threshold_degrees_celsius)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Module temperature outside alarm thresholds on {{ $labels.instance }} / {{ $labels.interface }}"
+
+      - alert: TransceiverReceivePowerLow
+        expr: |
+          (transceiver_exporter_laser_rx_power_milliwatts < transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts)
+          or
+          (transceiver_exporter_laser_rx_power_dbm < transceiver_exporter_laser_rx_power_low_alarm_threshold_dbm)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Receive power below alarm threshold on {{ $labels.instance }} / {{ $labels.interface }} / laser {{ $labels.laser_index }}"

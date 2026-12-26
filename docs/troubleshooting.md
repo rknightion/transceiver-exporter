@@ -98,10 +98,14 @@ A value of `1` means the laser supports monitoring.
 its four threshold series (`high_alarm`, `high_warning`, `low_alarm`, `low_warning`) exist.
 
 **Cause.** If `*_supports_thresholds_bool` is `0`, the module reports a live reading but not
-thresholds. If it is `1`, a threshold read may have failed; the exporter does not log that error.
+thresholds. That is not an error. If it is `1` and the threshold read fails, the exporter still
+reports the live reading and leaves out the failed thresholds.
 
-**Fix.** Check the support metric for that measurement and compare with `ethtool -m <interface>`
-on the host.
+**Fix.** Check the support metric for that measurement. For a failed read, check the process log
+for the interface and the read that failed, then compare with `ethtool -m <interface>` on the host.
+Failed measurement and threshold reads both increment the
+[collector error counter](metrics.md#collector-health). They do not hide other readings or fail
+the scrape.
 
 ## dBm conversion produces `-Inf`
 

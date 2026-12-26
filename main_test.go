@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -63,6 +64,89 @@ func TestNewMetricsServerConfiguresHTTPTimeouts(t *testing.T) {
 	}
 	if got, want := server.IdleTimeout, time.Minute; got != want {
 		t.Errorf("server IdleTimeout = %s, want %s", got, want)
+	}
+}
+
+type rootListenHook chan string
+
+func (rootListenHook) Levels() []log.Level { return []log.Level{log.InfoLevel} }
+
+func (hook rootListenHook) Fire(entry *log.Entry) error {
+	if addr, ok := strings.CutPrefix(entry.Message, "Listening on "); ok {
+		select {
+		case hook <- addr:
+		default:
+		}
+	}
+	return nil
+}
+
+func TestRootPage(t *testing.T) {
+	const fixtureVersion = "build<&>"
+	previousVersion := version
+	version = fixtureVersion
+	// Read the address chosen by the OS without reserving and reopening a port.
+	ready := make(rootListenHook, 1)
+	logger := log.StandardLogger()
+	previousHooks := logger.ReplaceHooks(log.LevelHooks{log.InfoLevel: {ready}})
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		if err := serve(ctx, cliOptions{
+			listenAddress: "127.0.0.1:0", healthListenAddress: "127.0.0.1:0", metricsPath: "/metrics",
+		}, nil, nil); err != nil {
+			t.Errorf("serve: %v", err)
+		}
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-stopped
+		logger.ReplaceHooks(previousHooks)
+		version = previousVersion
+	})
+
+	var addr string
+	select {
+	case addr = <-ready:
+	case <-stopped:
+		t.Fatal("exporter stopped before announcing its HTTP address")
+	case <-ctx.Done():
+		t.Fatalf("waiting for exporter's HTTP address: %v", ctx.Err())
+	}
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{}}
+	defer client.CloseIdleConnections()
+	response, err := client.Get("http://" + addr + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("GET / status = %d, want %d", response.StatusCode, http.StatusOK)
+	}
+	if got := response.Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Errorf("GET / Content-Type = %q, want text/html; charset=utf-8", got)
+	}
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(data)
+	if !strings.HasPrefix(strings.TrimSpace(body), "<!DOCTYPE html>") {
+		t.Error("root page lacks an HTML5 doctype")
+	}
+	if !strings.Contains(body, `<html lang="en">`) {
+		t.Error(`root page lacks lang="en" on the html element`)
+	}
+	_, mainContent, hasMain := strings.Cut(body, "<main>")
+	mainContent, _, closedMain := strings.Cut(mainContent, "</main>")
+	if !hasMain || !closedMain || !strings.Contains(mainContent, "<h1>") {
+		t.Error("root page lacks a main landmark around its heading")
+	}
+	_, title, hasTitle := strings.Cut(body, "<title>")
+	title, _, closedTitle := strings.Cut(title, "</title>")
+	if !hasTitle || !closedTitle || !strings.Contains(title, "build&lt;&amp;&gt;") || strings.Contains(body, fixtureVersion) {
+		t.Errorf("root page title does not escape the version; got %q", title)
 	}
 }
 

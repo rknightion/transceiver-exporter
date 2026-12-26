@@ -8,12 +8,16 @@ reader: operator
 # Architecture
 
 `transceiver-exporter` is a single Go binary with no background collection loop or cache of
-readings. Collection happens synchronously for each HTTP request to the metrics path. Collector
+readings. Collection happens synchronously for each admitted HTTP request to the metrics path. Collector
 health metrics and the record of logged EEPROM errors persist between scrapes.
 
 ## Request path
 
-1. **HTTP request arrives** at `-web.telemetry-path` (default `/metrics`).
+1. **HTTP request arrives** at `-web.telemetry-path` (default `/metrics`). The exporter serves up to
+   four metrics requests at once, including response writing. If all four slots are occupied, it
+   immediately returns `503 Service Unavailable` without collecting or recording collector health
+   for that request. A slot becomes available when its request finishes. The limit is fixed and
+   does not affect the separate health endpoint.
 2. `newMetricsHandler` (in [`main.go`](https://github.com/rknightion/transceiver-exporter/blob/main/main.go))
    builds a **fresh `prometheus.Registry`** and a fresh `TransceiverCollector` for this request
    only, parameterized by the current flag values (include/exclude lists and regexes, the
@@ -54,7 +58,7 @@ individual measurement errors are not logged; see [Metrics](metrics.md).
 
 ## Why per-scrape, not a polling loop
 
-There is no interval, no ticker, and no cache of readings: each scrape does the ioctl work
+There is no interval, no ticker, and no cache of readings: each admitted scrape does the ioctl work
 fresh. This keeps the implementation simple and the data always current as of the scrape instant,
 at the cost of the ioctl work happening on the Prometheus scrape's own request latency rather than
 being amortized in the background. In practice this is cheap — the ioctl calls are local kernel

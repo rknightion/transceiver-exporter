@@ -51,10 +51,10 @@ address and update the container health check as above.
 
 ## Interface filtering rules
 
-Filtering is applied once per scrape, in `getMonitoredInterfaces`:
+Filtering is applied once per admitted scrape, in `getMonitoredInterfaces`:
 
 1. **Loopback is always excluded**, unconditionally, regardless of any flag.
-2. If you set both `-exclude.interfaces` and `-include.interfaces`, each scrape logs
+2. If you set both `-exclude.interfaces` and `-include.interfaces`, each admitted scrape logs
    `cannot include and exclude interfaces at the same time` and returns no transceiver metrics.
    The regex forms may be combined with each other or with the list forms.
 3. `-exclude.interfaces-down` drops interfaces without `IFF_UP` before any include/exclude list or

@@ -13,8 +13,9 @@ The exporter also [reports on its own collector](#collector-health). Every inter
 additionally carry `laser_index` (a transceiver can have more than one laser, e.g. parallel-fiber
 QSFP optics).
 
-There is no background collection loop: everything below is read fresh, synchronously, on every
-scrape of `/metrics`.
+There is no background collection loop: interface and optics readings are collected fresh,
+synchronously, on each admitted scrape of `/metrics`. See [Architecture](architecture.md#request-path)
+for the request limit.
 
 ## Collector health
 

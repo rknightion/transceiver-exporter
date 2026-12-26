@@ -70,10 +70,10 @@ See the [metrics catalog](metrics.md) for the exhaustive list.
 
 ## How it works
 
-One HTTP scrape of `/metrics` triggers one collection pass: enumerate interfaces, open an
+An admitted HTTP scrape of `/metrics` triggers one collection pass: enumerate interfaces, open an
 `ethtool` handle, and query each interface's driver info and EEPROM in turn. There is no
-background polling loop and no caching between scrapes — every scrape is a fresh read. See
-[Architecture](architecture.md).
+background polling loop and no caching between scrapes - each admitted scrape reads fresh data. See
+[Architecture](architecture.md#request-path) for the request limit.
 
 ## Project
 

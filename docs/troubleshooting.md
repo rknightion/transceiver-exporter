@@ -7,6 +7,17 @@ reader: operator
 
 # Troubleshooting
 
+## Metrics requests return 503
+
+**Symptom.** A scrape returns `503 Service Unavailable` without metrics.
+
+**Cause.** Four metrics requests are already being served. See
+[Architecture](architecture.md#request-path) for the limit.
+
+**Fix.** Reduce overlapping scrapes, for example by staggering clients or increasing their scrape
+intervals. If collections are slow, exclude interfaces you do not need or disable interface feature
+collection; see [Configuration](configuration.md).
+
 ## Permission denied reading transceiver data
 
 **Symptom.** `/metrics` returns `200 OK`, but there are no `transceiver_exporter_identifier_info`

@@ -279,8 +279,17 @@ func newMetricsHandler(opts cliOptions, excludeRe, includeRe *regexp.Regexp) htt
 	excludedIfaceNames := splitTrimmedInterfaces(opts.excludeInterfaces)
 	includedIfaceNames := splitTrimmedInterfaces(opts.includeInterfaces)
 	selfMetrics := transceivercollector.NewSelfMetrics()
+	inFlight := make(chan struct{}, 4)
 
 	return func(w http.ResponseWriter, request *http.Request) {
+		select {
+		case inFlight <- struct{}{}:
+			defer func() { <-inFlight }()
+		default:
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+
 		registry := prometheus.NewRegistry()
 		transceiverCollector := transceivercollector.NewCollector(
 			excludedIfaceNames,

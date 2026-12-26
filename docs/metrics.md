@@ -9,9 +9,9 @@ reader: user
 
 The metrics about interfaces and optics are **Gauges**, prefixed `transceiver_exporter_`, and derived from
 [`transceiver-collector/collector.go`](https://github.com/rknightion/transceiver-exporter/blob/main/transceiver-collector/collector.go).
-The exporter also [reports on its own collector](#collector-health). Every interface and optics metric carries an `interface` label naming the NIC it was read from; laser measurements
-additionally carry `laser_index` (a transceiver can have more than one laser, e.g. parallel-fiber
-QSFP optics).
+The exporter also [reports on its own collector](#collector-health). Every interface and optics
+metric carries an `interface` label naming the NIC it was read from. Per-laser metrics also carry
+`laser_index` (a transceiver can have more than one laser, e.g. parallel-fibre QSFP optics).
 
 There is no background collection loop: interface and optics readings are collected fresh,
 synchronously, on each admitted scrape of `/metrics`. See [Architecture](architecture.md#request-path)
@@ -67,12 +67,12 @@ Not every metric appears for every interface, by design:
   appear only when the driver returns EEPROM data at all — no transceiver plugged in, or a driver
   that doesn't implement the `ethtool` module-EEPROM operations, means none of these are emitted
   for that interface.
-- **DOM metrics** (module temperature/voltage, laser bias/power) appear only when the module
-  reports `SupportsMonitoring() == true`. A transceiver without digital diagnostics still yields
-  the identity metrics above, just none of these.
-- **Per-laser measurements** appear only for lasers where `laser.SupportsMonitoring()` is true
-  and the individual read succeeds. The declared `laser_supports_monitoring_bool` metric is not
-  emitted.
+- **DOM metrics** (module temperature/voltage and per-laser metrics) appear only when the module
+  supports monitoring. A transceiver without digital diagnostics still yields the identity metrics
+  above, but none of these.
+- **Per-laser measurements** appear only when the laser supports monitoring and the individual read
+  succeeds. The [per-laser support gauge](#per-laser-metrics) is emitted even when a laser has no
+  readings.
 - **Threshold metrics** (`*_high_alarm_threshold_*`, `*_high_warning_threshold_*`,
   `*_low_alarm_threshold_*`, `*_low_warning_threshold_*`) for a given measurement appear only when
   that measurement's `SupportsThresholds()` is true and the threshold read succeeds. The matching
@@ -140,11 +140,12 @@ Emitted only when `module_supports_monitoring_bool` is `1` and the measurement r
 
 ## Per-laser metrics
 
-Emitted per `laser_index` (`interface` + `laser_index` labels), only for lasers where
-`laser.SupportsMonitoring()` is true and the measurement read succeeds.
+These metrics carry `interface` and `laser_index` labels and are emitted only when the module
+supports monitoring.
 
 | Metric | Unit | Meaning |
 |---|---|---|
+| `transceiver_exporter_laser_supports_monitoring_bool` | boolean (`1`/`0`) | `1` if the laser supports monitoring, `0` otherwise. |
 | `transceiver_exporter_laser_bias_current_milliamperes` | mA | Laser bias current. |
 | `transceiver_exporter_laser_bias_current_supports_thresholds_bool` | boolean | `1` if bias-current thresholds are supported. |
 | `transceiver_exporter_laser_bias_current_high_alarm_threshold_milliamperes` | mA | High-alarm threshold. |

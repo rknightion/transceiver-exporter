@@ -88,8 +88,9 @@ a configuration issue.
 
 **Fix.** Check `transceiver_exporter_module_supports_monitoring_bool` for that interface. A value
 of `0` means the module itself has no DOM data to give — there is nothing further to configure.
-On a DOM-capable module, a laser without monitoring support has no per-laser readings. The
-exporter does not emit `laser_supports_monitoring_bool`.
+On a DOM-capable module, check `transceiver_exporter_laser_supports_monitoring_bool` for each
+laser. A value of `0` means the laser has no monitoring support, so it has no per-laser readings.
+A value of `1` means the laser supports monitoring.
 
 ## Threshold metrics missing for a value that IS present
 

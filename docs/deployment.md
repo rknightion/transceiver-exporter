@@ -140,6 +140,10 @@ module's or laser's own threshold, so missing threshold series do not fire an al
 checks work in both mW and dBm. Use a separate scrape-health alert to catch a target that Prometheus
 cannot reach at all.
 
+Each rule has `warning` severity and fires after its condition holds for `5m`. The collection rule's
+condition is true when the last success is at least `600s` old, or when there has been no success
+and the failure count increased in the last `10m`.
+
 In Grafana, open **Dashboards**, choose **New** then **Import**, and upload the
 [dashboard JSON](https://github.com/rknightion/transceiver-exporter/blob/main/deploy/transceiver-dashboard.json).
 Select the Prometheus data source that scrapes the exporter. An empty power panel is expected if no

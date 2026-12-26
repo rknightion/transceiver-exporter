@@ -3,14 +3,18 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/rknightion/transceiver-exporter/internal/health"
+	log "github.com/sirupsen/logrus"
 )
 
 func TestCompileRegexes(t *testing.T) {
@@ -162,6 +166,103 @@ func TestMetricsHandlerReportsOnItsCollector(t *testing.T) {
 	if strings.Contains(body, lastSuccess) || !strings.Contains(body, errorsTotal+" 2\n") {
 		t.Errorf("failed collections, got:\n%s", body)
 	}
+}
+
+type collectionLogHook func()
+
+func (collectionLogHook) Levels() []log.Level { return []log.Level{log.ErrorLevel} }
+
+func (hook collectionLogHook) Fire(*log.Entry) error {
+	hook()
+	return nil
+}
+
+func TestMetricsHandlerResponses(t *testing.T) {
+	const admitted = 4
+	const errorsTotal = `io_m7kni_exporter_collector_errors_total{error_type="_OTHER",io_m7kni_exporter_collector_name="transceiver"}`
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	collecting, resume := make(chan struct{}), make(chan struct{})
+	var collections atomic.Int32
+
+	// The error log hook pauses collection before the outcome is recorded.
+	hook := collectionLogHook(func() {
+		if collections.Add(1) > admitted {
+			return
+		}
+		select {
+		case collecting <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+		select {
+		case <-resume:
+		case <-ctx.Done():
+		}
+	})
+	logger := log.StandardLogger()
+	previous := logger.ReplaceHooks(log.LevelHooks{log.ErrorLevel: {hook}})
+	var requests sync.WaitGroup
+	defer func() {
+		cancel()
+		requests.Wait()
+		logger.ReplaceHooks(previous)
+	}()
+
+	// Conflicting filters give a repeatable collection error without reading an optic.
+	handler := newMetricsHandler(cliOptions{includeInterfaces: "absent0", excludeInterfaces: "absent1"}, nil, nil)
+	responses := make(chan *httptest.ResponseRecorder, admitted+1)
+	scrape := func() {
+		requests.Go(func() {
+			recorder := httptest.NewRecorder()
+			handler.ServeHTTP(recorder, httptest.NewRequestWithContext(ctx, http.MethodGet, "/metrics", nil))
+			responses <- recorder
+		})
+	}
+	awaitResponse := func() *httptest.ResponseRecorder {
+		t.Helper()
+		select {
+		case response := <-responses:
+			return response
+		case <-ctx.Done():
+			t.Fatalf("waiting for metrics response: %v", ctx.Err())
+			return nil
+		}
+	}
+	checkFresh := func(response *httptest.ResponseRecorder, count int) {
+		t.Helper()
+		if response.Code != http.StatusOK {
+			t.Fatalf("metrics response = %d, want %d", response.Code, http.StatusOK)
+		}
+		if want := fmt.Sprintf("%s %d\n", errorsTotal, count); !strings.Contains(response.Body.String(), want) {
+			t.Errorf("metrics response lacks fresh sample %q; got:\n%s", want, response.Body.String())
+		}
+	}
+
+	for i := range admitted {
+		scrape()
+		select {
+		case <-collecting:
+		case response := <-responses:
+			t.Fatalf("scrape %d returned HTTP %d before collection completed", i+1, response.Code)
+		case <-ctx.Done():
+			t.Fatalf("waiting for collection %d: %v", i+1, ctx.Err())
+		}
+	}
+	scrape()
+	if response := awaitResponse(); response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("metrics response while collections are busy = %d, want %d", response.Code, http.StatusServiceUnavailable)
+	}
+	for i := range admitted {
+		select {
+		case resume <- struct{}{}:
+		case <-ctx.Done():
+			t.Fatalf("resuming collection %d: %v", i+1, ctx.Err())
+		}
+		checkFresh(awaitResponse(), i+1)
+	}
+
+	scrape()
+	checkFresh(awaitResponse(), admitted+1)
 }
 
 func TestRunVersion(t *testing.T) {

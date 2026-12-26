@@ -52,9 +52,9 @@ Collection failures are handled at two levels, both non-fatal to the HTTP respon
   interface's other metrics. See [collector health](metrics.md#collector-health) for how EEPROM
   errors are counted and logged.
 
-Enumeration, filter, handle, interface and feature errors are carried on a dedicated channel to the
-collector wrapper, which logs them at ERROR level and counts them while collection continues. Some
-individual measurement errors are not logged; see [Metrics](metrics.md).
+Enumeration, filter, handle, interface, feature and optical read errors are carried on a dedicated
+channel to the collector wrapper, which logs and counts them. For missing optical readings, see
+[Troubleshooting](troubleshooting.md).
 
 ## Why per-scrape, not a polling loop
 

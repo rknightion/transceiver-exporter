@@ -1,15 +1,21 @@
 package transceivercollector
 
 import (
+	"bytes"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	log "github.com/sirupsen/logrus"
 	"github.com/wobcom/go-ethtool"
 	"github.com/wobcom/go-ethtool/eeprom"
 	"github.com/wobcom/go-ethtool/eeprom/sff8472"
@@ -84,6 +90,55 @@ func TestDescribeConcurrent(t *testing.T) {
 	}
 }
 
+type featureFixtureCollector struct {
+	*TransceiverCollector
+}
+
+func (c featureFixtureCollector) Collect(ch chan<- prometheus.Metric) {
+	const iface = "feature-test"
+	if !c.collectInterfaceFeatures {
+		c.exportMetricsForInterface(&ethtool.Interface{Name: iface}, ch, nil)
+		return
+	}
+	// Use the descriptors the collector emits, without querying a real NIC.
+	ch <- prometheus.MustNewConstMetric(interfaceFeatureActiveDesc, prometheus.GaugeValue, 0, iface, "fixture-offload")
+	ch <- prometheus.MustNewConstMetric(interfaceFeatureAvailableDesc, prometheus.GaugeValue, 1, iface, "fixture-offload")
+}
+
+func TestPedanticRegistryInterfaceFeatures(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		enabled bool
+	}{
+		{name: "enabled", enabled: true},
+		{name: "disabled", enabled: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			registry := prometheus.NewPedanticRegistry()
+			collector := NewCollector(nil, nil, nil, nil, false, tc.enabled, false)
+			registry.MustRegister(featureFixtureCollector{collector})
+			families, err := registry.Gather()
+			if err != nil {
+				t.Fatalf("gather interface feature metrics: %v", err)
+			}
+			var got []string
+			for _, family := range families {
+				got = append(got, family.GetName())
+			}
+			var want []string
+			if tc.enabled {
+				want = []string{
+					"transceiver_exporter_interface_feature_active",
+					"transceiver_exporter_interface_feature_available",
+				}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("gathered metric families = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 type fakeLaserEEPROM struct {
 	eeprom.EEPROM
 	monitoring bool
@@ -93,16 +148,63 @@ type fakeLaserEEPROM struct {
 func (rom fakeLaserEEPROM) SupportsMonitoring() bool  { return rom.monitoring }
 func (rom fakeLaserEEPROM) GetLasers() []eeprom.Laser { return rom.lasers }
 
+type fixtureEEPROMs map[string]eeprom.EEPROM
+
+func (roms fixtureEEPROMs) NewInterface(name string, _ bool) (*ethtool.Interface, error) {
+	return &ethtool.Interface{Name: name, Eeprom: roms[name]}, nil
+}
+
 // eepromScrapeCollector replaces hardware discovery with synthetic interfaces.
 type eepromScrapeCollector struct {
 	*TransceiverCollector
-	roms map[string]eeprom.EEPROM
+	roms fixtureEEPROMs
+	self *SelfMetrics
+}
+
+func (c eepromScrapeCollector) Describe(ch chan<- *prometheus.Desc) {
+	c.TransceiverCollector.Describe(ch)
+	c.self.Describe(ch)
 }
 
 func (c eepromScrapeCollector) Collect(ch chan<- prometheus.Metric) {
-	for name, rom := range c.roms {
-		c.exportMetricsForInterface(&ethtool.Interface{Name: name, Eeprom: rom}, ch, nil)
+	start := time.Now()
+	errs := make(chan error)
+	done := make(chan error, 1)
+	go func() {
+		defer close(errs)
+		failed := 0
+		var lastErr error
+		for name := range c.roms {
+			if err := c.collectInterface(c.roms, nil, name, ch, errs); err != nil {
+				failed++
+				lastErr = err
+			}
+		}
+		done <- interfaceFailure(len(c.roms), failed, lastErr)
+	}()
+	var diagnostics []error
+	for err := range errs {
+		c.self.LogError(err)
+		diagnostics = append(diagnostics, err)
 	}
+	c.self.Record(time.Since(start), diagnostics, <-done)
+	c.self.Collect(ch)
+}
+
+func scrapeEEPROMs(t *testing.T, roms fixtureEEPROMs) string {
+	t.Helper()
+	registry := prometheus.NewPedanticRegistry()
+	registry.MustRegister(eepromScrapeCollector{
+		TransceiverCollector: &TransceiverCollector{},
+		roms:                 roms,
+		self:                 NewSelfMetrics(),
+	})
+	recorder := httptest.NewRecorder()
+	promhttp.HandlerFor(registry, promhttp.HandlerOpts{}).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("scrape returned HTTP %d: %s", recorder.Code, recorder.Body)
+	}
+	return recorder.Body.String()
 }
 
 func TestScrapeLaserMonitoringSupport(t *testing.T) {
@@ -118,23 +220,14 @@ func TestScrapeLaserMonitoringSupport(t *testing.T) {
 		ExtendedIdentifier: &sff8636.ExtendedIdentifier{},
 		FreeSideMonitors:   &sff8636.FreeSideMonitors{},
 	}
-	registry := prometheus.NewPedanticRegistry()
-	registry.MustRegister(eepromScrapeCollector{
-		TransceiverCollector: &TransceiverCollector{},
-		roms: map[string]eeprom.EEPROM{
-			"optic-test": fakeLaserEEPROM{EEPROM: rom, monitoring: true, lasers: lasers},
-			"no-dom":     fakeLaserEEPROM{EEPROM: rom, monitoring: false, lasers: lasers},
-		},
+	body := scrapeEEPROMs(t, fixtureEEPROMs{
+		"optic-test": fakeLaserEEPROM{EEPROM: rom, monitoring: true, lasers: lasers},
+		"no-dom":     fakeLaserEEPROM{EEPROM: rom, monitoring: false, lasers: lasers},
 	})
-	recorder := httptest.NewRecorder()
-	promhttp.HandlerFor(registry, promhttp.HandlerOpts{}).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("scrape returned HTTP %d: %s", recorder.Code, recorder.Body)
-	}
 
 	const metric = "transceiver_exporter_laser_supports_monitoring_bool"
 	var got []string
-	for line := range strings.SplitSeq(recorder.Body.String(), "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.HasPrefix(line, metric+"{") || strings.HasPrefix(line, "# TYPE "+metric+" ") {
 			got = append(got, line)
 		}
@@ -147,6 +240,101 @@ func TestScrapeLaserMonitoringSupport(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("laser monitoring exposition = %q, want %q", got, want)
+	}
+}
+
+const fixtureDecoderDetail = "synthetic decoder payload"
+
+type failedTemperatureEEPROM struct{ eeprom.EEPROM }
+
+func (failedTemperatureEEPROM) GetModuleTemperature() (eeprom.Measurement, error) {
+	return nil, fmt.Errorf("%s: %w", fixtureDecoderDetail, syscall.EIO)
+}
+
+type failedThresholdMeasurement struct{ sff8636.Measurement }
+
+func (*failedThresholdMeasurement) GetAlarmThresholds() (eeprom.AlarmThresholds, error) {
+	return nil, errors.New(fixtureDecoderDetail)
+}
+
+type faultyLaser struct{ eeprom.Laser }
+
+func (faultyLaser) GetBias() (eeprom.Measurement, error) {
+	return &failedThresholdMeasurement{sff8636.Measurement{Value: 2, ThresholdsSupported: true}}, nil
+}
+
+func (faultyLaser) GetTxPower() (eeprom.Measurement, error) {
+	return &failedThresholdMeasurement{sff8636.Measurement{Value: 1, ThresholdsSupported: true}}, nil
+}
+
+func (faultyLaser) GetRxPower() (eeprom.Measurement, error) {
+	return nil, syscall.EIO
+}
+
+func TestScrapeOpticalReadFailures(t *testing.T) {
+	var logs bytes.Buffer
+	logger := log.StandardLogger()
+	previous := logger.Out
+	logger.SetOutput(&logs)
+	t.Cleanup(func() { logger.SetOutput(previous) })
+
+	rom := failedTemperatureEEPROM{&sff8636.EEPROM{
+		ExtendedIdentifier: &sff8636.ExtendedIdentifier{},
+		FreeSideMonitors:   &sff8636.FreeSideMonitors{SupplyVoltage: 3},
+	}}
+	lasers := []eeprom.Laser{
+		faultyLaser{&sff8636.Laser{}},
+		&sff8472.Laser{}, // No laser monitoring, so no reads should be attempted.
+	}
+	body := scrapeEEPROMs(t, fixtureEEPROMs{
+		"optic-test": fakeLaserEEPROM{EEPROM: rom, monitoring: true, lasers: lasers},
+	})
+
+	const errorsTotal = "io_m7kni_exporter_collector_errors_total"
+	var diagnostics []string
+	for line := range strings.SplitSeq(body, "\n") {
+		if strings.HasPrefix(line, errorsTotal+"{") {
+			diagnostics = append(diagnostics, line)
+		}
+	}
+	slices.Sort(diagnostics)
+	wantDiagnostics := []string{
+		errorsTotal + `{error_type="EIO",io_m7kni_exporter_collector_name="transceiver"} 2`,
+		errorsTotal + `{error_type="_OTHER",io_m7kni_exporter_collector_name="transceiver"} 2`,
+	}
+	if !slices.Equal(diagnostics, wantDiagnostics) {
+		t.Errorf("optical read error counters = %q, want %q", diagnostics, wantDiagnostics)
+	}
+	for _, want := range []string{
+		`transceiver_exporter_module_voltage_volts{interface="optic-test"} 3`,
+		`transceiver_exporter_module_voltage_supports_thresholds_bool{interface="optic-test"} 0`,
+		`transceiver_exporter_laser_bias_current_milliamperes{interface="optic-test",laser_index="0"} 2`,
+		`transceiver_exporter_laser_tx_power_milliwatts{interface="optic-test",laser_index="0"} 1`,
+		`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"} 1`,
+	} {
+		if !strings.Contains(body, want+"\n") {
+			t.Errorf("scrape missing %q", want)
+		}
+	}
+	if !strings.Contains(body, `io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name="transceiver"} `) {
+		t.Error("partial read failures should not fail the collection")
+	}
+	for _, missing := range []string{
+		"transceiver_exporter_module_temperature_degrees_celsius{",
+		"transceiver_exporter_laser_rx_power_milliwatts{",
+		"transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts{",
+	} {
+		if strings.Contains(body, missing) {
+			t.Errorf("scrape includes failed sample %q", missing)
+		}
+	}
+	for _, operation := range []string{"module temperature", "laser rx power", "laser bias thresholds", "laser tx power thresholds"} {
+		if !strings.Contains(logs.String(), operation) {
+			t.Errorf("log missing optical read diagnostic for %s", operation)
+		}
+	}
+	if strings.Contains(logs.String(), fixtureDecoderDetail) || strings.Contains(body, fixtureDecoderDetail) {
+		t.Error("optical read diagnostics expose decoder details")
 	}
 }
 

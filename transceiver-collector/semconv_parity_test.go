@@ -79,10 +79,6 @@ func collectAllExporterDescs(t *testing.T) map[string]parsedDesc {
 		}
 	}
 
-	// Interface feature descriptors are emitted during Collect when collectInterfaceFeatures is true.
-	addDesc(interfaceFeatureActiveDesc)
-	addDesc(interfaceFeatureAvailableDesc)
-
 	return out
 }
 

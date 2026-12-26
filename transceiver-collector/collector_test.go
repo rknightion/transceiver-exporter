@@ -90,6 +90,55 @@ func TestDescribeConcurrent(t *testing.T) {
 	}
 }
 
+type featureFixtureCollector struct {
+	*TransceiverCollector
+}
+
+func (c featureFixtureCollector) Collect(ch chan<- prometheus.Metric) {
+	const iface = "feature-test"
+	if !c.collectInterfaceFeatures {
+		c.exportMetricsForInterface(&ethtool.Interface{Name: iface}, ch, nil)
+		return
+	}
+	// Use the descriptors the collector emits, without querying a real NIC.
+	ch <- prometheus.MustNewConstMetric(interfaceFeatureActiveDesc, prometheus.GaugeValue, 0, iface, "fixture-offload")
+	ch <- prometheus.MustNewConstMetric(interfaceFeatureAvailableDesc, prometheus.GaugeValue, 1, iface, "fixture-offload")
+}
+
+func TestPedanticRegistryInterfaceFeatures(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		enabled bool
+	}{
+		{name: "enabled", enabled: true},
+		{name: "disabled", enabled: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			registry := prometheus.NewPedanticRegistry()
+			collector := NewCollector(nil, nil, nil, nil, false, tc.enabled, false)
+			registry.MustRegister(featureFixtureCollector{collector})
+			families, err := registry.Gather()
+			if err != nil {
+				t.Fatalf("gather interface feature metrics: %v", err)
+			}
+			var got []string
+			for _, family := range families {
+				got = append(got, family.GetName())
+			}
+			var want []string
+			if tc.enabled {
+				want = []string{
+					"transceiver_exporter_interface_feature_active",
+					"transceiver_exporter_interface_feature_available",
+				}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("gathered metric families = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 type fakeLaserEEPROM struct {
 	eeprom.EEPROM
 	monitoring bool

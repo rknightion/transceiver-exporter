@@ -109,22 +109,6 @@ type measurementDesc struct {
 	ThresholdsLowWarningDesc  *prometheus.Desc
 }
 
-type measurementDescLightLevels struct {
-	ThresholdsSupportedDesc *prometheus.Desc
-
-	ValueDescMw                 *prometheus.Desc
-	ThresholdsHighAlarmDescMw   *prometheus.Desc
-	ThresholdsHighWarningDescMw *prometheus.Desc
-	ThresholdsLowAlarmDescMw    *prometheus.Desc
-	ThresholdsLowWarningDescMw  *prometheus.Desc
-
-	ValueDescDbm                 *prometheus.Desc
-	ThresholdsHighAlarmDescDbm   *prometheus.Desc
-	ThresholdsHighWarningDescDbm *prometheus.Desc
-	ThresholdsLowAlarmDescDbm    *prometheus.Desc
-	ThresholdsLowWarningDescDbm  *prometheus.Desc
-}
-
 func init() {
 	interfaceLabels := []string{string(semconv.InterfaceKey)}
 
@@ -462,7 +446,7 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 				moduleTemperatureHighWarningThresholdDesc,
 				moduleTemperatureLowAlarmThresholdDesc,
 				moduleTemperatureLowWarningThresholdDesc,
-			}, ch)
+			}, nil, ch)
 			if thresholdErr != nil {
 				errs <- opticalReadError(ifaceName, "module temperature thresholds", thresholdErr)
 			}
@@ -478,7 +462,7 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 				moduleVoltageHighWarningThresholdDesc,
 				moduleVoltageLowAlarmThresholdDesc,
 				moduleVoltageLowWarningThresholdDesc,
-			}, ch)
+			}, nil, ch)
 			if thresholdErr != nil {
 				errs <- opticalReadError(ifaceName, "module voltage thresholds", thresholdErr)
 			}
@@ -502,7 +486,7 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 					laserBiasHighWarningThresholdDesc,
 					laserBiasLowAlarmThresholdDesc,
 					laserBiasLowWarningThresholdDesc,
-				}, ch)
+				}, nil, ch)
 				if thresholdErr != nil {
 					errs <- opticalReadError(ifaceName, "laser bias thresholds", thresholdErr)
 				}
@@ -511,20 +495,25 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 			if err != nil {
 				errs <- opticalReadError(ifaceName, "laser tx power", err)
 			} else {
-				thresholdErr := t.exportMeasurementLightLevels(laserLabels, txPower, &measurementDescLightLevels{
-					ThresholdsSupportedDesc:      laserTxPowerThresholdsSupportedDesc,
-					ValueDescMw:                  laserTxPowerDescMw,
-					ThresholdsHighAlarmDescMw:    laserTxPowerHighAlarmThresholdDescMw,
-					ThresholdsHighWarningDescMw:  laserTxPowerHighWarningThresholdDescMw,
-					ThresholdsLowAlarmDescMw:     laserTxPowerLowAlarmThresholdDescMw,
-					ThresholdsLowWarningDescMw:   laserTxPowerLowWarningThresholdDescMw,
-					ValueDescDbm:                 laserTxPowerDescDbm,
-					ThresholdsHighAlarmDescDbm:   laserTxPowerHighAlarmThresholdDescDbm,
-					ThresholdsHighWarningDescDbm: laserTxPowerHighWarningThresholdDescDbm,
-					ThresholdsLowAlarmDescDbm:    laserTxPowerLowAlarmThresholdDescDbm,
-					ThresholdsLowWarningDescDbm:  laserTxPowerLowWarningThresholdDescDbm,
-				}, ch)
-				if thresholdErr != nil {
+				desc, convert := t.selectPowerMeasurement(
+					&measurementDesc{
+						laserTxPowerDescMw,
+						laserTxPowerThresholdsSupportedDesc,
+						laserTxPowerHighAlarmThresholdDescMw,
+						laserTxPowerHighWarningThresholdDescMw,
+						laserTxPowerLowAlarmThresholdDescMw,
+						laserTxPowerLowWarningThresholdDescMw,
+					},
+					&measurementDesc{
+						laserTxPowerDescDbm,
+						laserTxPowerThresholdsSupportedDesc,
+						laserTxPowerHighAlarmThresholdDescDbm,
+						laserTxPowerHighWarningThresholdDescDbm,
+						laserTxPowerLowAlarmThresholdDescDbm,
+						laserTxPowerLowWarningThresholdDescDbm,
+					},
+				)
+				if thresholdErr := exportMeasurement(laserLabels, txPower, desc, convert, ch); thresholdErr != nil {
 					errs <- opticalReadError(ifaceName, "laser tx power thresholds", thresholdErr)
 				}
 			}
@@ -532,25 +521,37 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 			if err != nil {
 				errs <- opticalReadError(ifaceName, "laser rx power", err)
 			} else {
-				thresholdErr := t.exportMeasurementLightLevels(laserLabels, rxPower, &measurementDescLightLevels{
-					ThresholdsSupportedDesc:      laserRxPowerThresholdsSupportedDesc,
-					ValueDescMw:                  laserRxPowerDescMw,
-					ThresholdsHighAlarmDescMw:    laserRxPowerHighAlarmThresholdDescMw,
-					ThresholdsHighWarningDescMw:  laserRxPowerHighWarningThresholdDescMw,
-					ThresholdsLowAlarmDescMw:     laserRxPowerLowAlarmThresholdDescMw,
-					ThresholdsLowWarningDescMw:   laserRxPowerLowWarningThresholdDescMw,
-					ValueDescDbm:                 laserRxPowerDescDbm,
-					ThresholdsHighAlarmDescDbm:   laserRxPowerHighAlarmThresholdDescDbm,
-					ThresholdsHighWarningDescDbm: laserRxPowerHighWarningThresholdDescDbm,
-					ThresholdsLowAlarmDescDbm:    laserRxPowerLowAlarmThresholdDescDbm,
-					ThresholdsLowWarningDescDbm:  laserRxPowerLowWarningThresholdDescDbm,
-				}, ch)
-				if thresholdErr != nil {
+				desc, convert := t.selectPowerMeasurement(
+					&measurementDesc{
+						laserRxPowerDescMw,
+						laserRxPowerThresholdsSupportedDesc,
+						laserRxPowerHighAlarmThresholdDescMw,
+						laserRxPowerHighWarningThresholdDescMw,
+						laserRxPowerLowAlarmThresholdDescMw,
+						laserRxPowerLowWarningThresholdDescMw,
+					},
+					&measurementDesc{
+						laserRxPowerDescDbm,
+						laserRxPowerThresholdsSupportedDesc,
+						laserRxPowerHighAlarmThresholdDescDbm,
+						laserRxPowerHighWarningThresholdDescDbm,
+						laserRxPowerLowAlarmThresholdDescDbm,
+						laserRxPowerLowWarningThresholdDescDbm,
+					},
+				)
+				if thresholdErr := exportMeasurement(laserLabels, rxPower, desc, convert, ch); thresholdErr != nil {
 					errs <- opticalReadError(ifaceName, "laser rx power thresholds", thresholdErr)
 				}
 			}
 		}
 	}
+}
+
+func (t *TransceiverCollector) selectPowerMeasurement(mwDesc, dbmDesc *measurementDesc) (*measurementDesc, func(float64) float64) {
+	if t.powerUnitdBm {
+		return dbmDesc, milliwattsToDbm
+	}
+	return mwDesc, nil
 }
 
 // Keep the errno for the collector health label, but not the decoder's error text.
@@ -562,49 +563,23 @@ func opticalReadError(ifaceName, reading string, err error) error {
 	return fmt.Errorf("error reading %s for interface %s", reading, ifaceName)
 }
 
-func exportMeasurement(labels []string, measurement eeprom.Measurement, measurementDesc *measurementDesc, ch chan<- prometheus.Metric) error {
-	ch <- prometheus.MustNewConstMetric(measurementDesc.ValueDesc, prometheus.GaugeValue, measurement.GetValue(), labels...)
+func exportMeasurement(labels []string, measurement eeprom.Measurement, desc *measurementDesc, convert func(float64) float64, ch chan<- prometheus.Metric) error {
+	if convert == nil {
+		convert = func(v float64) float64 { return v }
+	}
+	ch <- prometheus.MustNewConstMetric(desc.ValueDesc, prometheus.GaugeValue, convert(measurement.GetValue()), labels...)
 	thresholdsSupported := measurement.SupportsThresholds()
-	ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsSupportedDesc, prometheus.GaugeValue, boolToFloat64(thresholdsSupported), labels...)
-	if thresholdsSupported {
-		thresholds, err := measurement.GetAlarmThresholds()
-		if err != nil {
-			return err
-		}
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighAlarmDesc, prometheus.GaugeValue, thresholds.GetHighAlarm(), labels...)
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighWarningDesc, prometheus.GaugeValue, thresholds.GetHighWarning(), labels...)
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowAlarmDesc, prometheus.GaugeValue, thresholds.GetLowAlarm(), labels...)
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowWarningDesc, prometheus.GaugeValue, thresholds.GetLowWarning(), labels...)
+	ch <- prometheus.MustNewConstMetric(desc.ThresholdsSupportedDesc, prometheus.GaugeValue, boolToFloat64(thresholdsSupported), labels...)
+	if !thresholdsSupported {
+		return nil
 	}
-	return nil
-}
-
-func (t *TransceiverCollector) exportMeasurementLightLevels(labels []string, measurement eeprom.Measurement, measurementDesc *measurementDescLightLevels, ch chan<- prometheus.Metric) error {
-	if t.powerUnitdBm {
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ValueDescDbm, prometheus.GaugeValue, milliwattsToDbm(measurement.GetValue()), labels...)
-	} else {
-		ch <- prometheus.MustNewConstMetric(measurementDesc.ValueDescMw, prometheus.GaugeValue, measurement.GetValue(), labels...)
+	thresholds, err := measurement.GetAlarmThresholds()
+	if err != nil {
+		return err
 	}
-
-	thresholdsSupported := measurement.SupportsThresholds()
-	ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsSupportedDesc, prometheus.GaugeValue, boolToFloat64(thresholdsSupported), labels...)
-	if thresholdsSupported {
-		thresholds, err := measurement.GetAlarmThresholds()
-		if err != nil {
-			return err
-		}
-
-		if t.powerUnitdBm {
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighAlarmDescDbm, prometheus.GaugeValue, milliwattsToDbm(thresholds.GetHighAlarm()), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighWarningDescDbm, prometheus.GaugeValue, milliwattsToDbm(thresholds.GetHighWarning()), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowAlarmDescDbm, prometheus.GaugeValue, milliwattsToDbm(thresholds.GetLowAlarm()), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowWarningDescDbm, prometheus.GaugeValue, milliwattsToDbm(thresholds.GetLowWarning()), labels...)
-		} else {
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighAlarmDescMw, prometheus.GaugeValue, thresholds.GetHighAlarm(), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsHighWarningDescMw, prometheus.GaugeValue, thresholds.GetHighWarning(), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowAlarmDescMw, prometheus.GaugeValue, thresholds.GetLowAlarm(), labels...)
-			ch <- prometheus.MustNewConstMetric(measurementDesc.ThresholdsLowWarningDescMw, prometheus.GaugeValue, thresholds.GetLowWarning(), labels...)
-		}
-	}
+	ch <- prometheus.MustNewConstMetric(desc.ThresholdsHighAlarmDesc, prometheus.GaugeValue, convert(thresholds.GetHighAlarm()), labels...)
+	ch <- prometheus.MustNewConstMetric(desc.ThresholdsHighWarningDesc, prometheus.GaugeValue, convert(thresholds.GetHighWarning()), labels...)
+	ch <- prometheus.MustNewConstMetric(desc.ThresholdsLowAlarmDesc, prometheus.GaugeValue, convert(thresholds.GetLowAlarm()), labels...)
+	ch <- prometheus.MustNewConstMetric(desc.ThresholdsLowWarningDesc, prometheus.GaugeValue, convert(thresholds.GetLowWarning()), labels...)
 	return nil
 }

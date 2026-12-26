@@ -233,6 +233,11 @@ func (t *TransceiverCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- busInfoDesc
 	ch <- expansionRomVersionDesc
 
+	if t.collectInterfaceFeatures {
+		ch <- interfaceFeatureActiveDesc
+		ch <- interfaceFeatureAvailableDesc
+	}
+
 	ch <- identifierDesc
 	ch <- encodingDesc
 	ch <- powerClassDesc

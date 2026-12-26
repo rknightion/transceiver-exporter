@@ -1,0 +1,129 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "The Prometheus data source that scrapes transceiver-exporter",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "uid": "transceiver-exporter",
+  "title": "Transceiver exporter",
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Time since last successful collection",
+      "description": "There is no series until the first successful collection.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - io_m7kni_exporter_collector_last_success_timestamp_seconds{io_m7kni_exporter_collector_name=\"transceiver\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Module temperature",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "celsius" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "transceiver_exporter_module_temperature_degrees_celsius",
+          "legendFormat": "{{job}} / {{instance}} / {{interface}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Module supply voltage",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "suffix: V" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "transceiver_exporter_module_voltage_volts",
+          "legendFormat": "{{job}} / {{instance}} / {{interface}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Laser bias current",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "suffix: mA" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "transceiver_exporter_laser_bias_current_milliamperes",
+          "legendFormat": "{{job}} / {{instance}} / {{interface}} / laser {{laser_index}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Optical power (mW)",
+      "description": "Shows exporters using the default optical power unit.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "suffix: mW" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "transceiver_exporter_laser_rx_power_milliwatts",
+          "legendFormat": "RX / {{job}} / {{instance}} / {{interface}} / laser {{laser_index}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "transceiver_exporter_laser_tx_power_milliwatts",
+          "legendFormat": "TX / {{job}} / {{instance}} / {{interface}} / laser {{laser_index}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Optical power (dBm)",
+      "description": "Shows exporters with optical power in dBm enabled.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": { "defaults": { "unit": "suffix: dBm" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "transceiver_exporter_laser_rx_power_dbm",
+          "legendFormat": "RX / {{job}} / {{instance}} / {{interface}} / laser {{laser_index}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "transceiver_exporter_laser_tx_power_dbm",
+          "legendFormat": "TX / {{job}} / {{instance}} / {{interface}} / laser {{laser_index}}",
+          "range": true
+        }
+      ]
+    }
+  ]
+}

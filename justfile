@@ -105,9 +105,14 @@ run *args:
 [group('check')]
 check: fmt-check lint test vuln
 
-# run check plus snapshot (cross-compilation) and image (Docker daemon) CI legs
+# verify alert rules and import and query the dashboard; requires Docker and Python
 [group('check')]
-ci: check snapshot image
+deploy-check:
+    python3 deploy/check.py
+
+# run check plus the cross-compilation and Docker CI legs
+[group('check')]
+ci: check snapshot image deploy-check
 
 # GitHub issues and the rknightion Project; maintainers only (needs the tracker tools and credentials)
 [group('tracker')]

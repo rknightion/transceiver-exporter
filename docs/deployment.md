@@ -130,6 +130,22 @@ scrape_configs:
       - targets: ["<host>:9458"]
 ```
 
+## Alerts and dashboard
+
+Copy the [alert rules](https://github.com/rknightion/transceiver-exporter/blob/main/deploy/transceiver-alerts.yml)
+to your Prometheus server. Add the file path to `rule_files` in your Prometheus config, then reload
+Prometheus. The rules cover stalled or unsuccessful collection, module temperature outside its alarm
+thresholds, and receive power below its alarm threshold. The optical alerts match each reading to its
+module's or laser's own threshold, so missing threshold series do not fire an alert. Receive power
+checks work in both mW and dBm. Use a separate scrape-health alert to catch a target that Prometheus
+cannot reach at all.
+
+In Grafana, open **Dashboards**, choose **New** then **Import**, and upload the
+[dashboard JSON](https://github.com/rknightion/transceiver-exporter/blob/main/deploy/transceiver-dashboard.json).
+Select the Prometheus data source that scrapes the exporter. An empty power panel is expected if no
+target reports that unit. See [Metrics](metrics.md#emission-conditions) for other reasons readings may
+be absent.
+
 ## Fleet-wide filtering
 
 On a switch or dense multi-NIC host, `-collector.interface-features.enable=false` and an

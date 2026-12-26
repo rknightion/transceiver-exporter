@@ -1,0 +1,99 @@
+rule_files:
+  - transceiver-alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'io_m7kni_exporter_collector_last_success_timestamp_seconds{instance="sample-stalled",io_m7kni_exporter_collector_name="transceiver"}'
+        values: '0x15'
+      - series: 'io_m7kni_exporter_collector_last_success_timestamp_seconds{instance="sample-healthy",io_m7kni_exporter_collector_name="transceiver"}'
+        values: '0+60x15'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{instance="sample-healthy",io_m7kni_exporter_collector_name="transceiver",error_type="_OTHER"}'
+        values: '0+1x15'
+      - series: 'io_m7kni_exporter_collector_duration_seconds_count{instance="sample-never-succeeded",io_m7kni_exporter_collector_name="transceiver",error_type="EPERM"}'
+        values: '0+1x15'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: TransceiverCollectorNotSucceeding
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: TransceiverCollectorNotSucceeding
+        exp_alerts:
+          - exp_labels:
+              instance: sample-stalled
+              io_m7kni_exporter_collector_name: transceiver
+              severity: warning
+            exp_annotations:
+              summary: Transceiver collection is not succeeding on sample-stalled
+          - exp_labels:
+              instance: sample-never-succeeded
+              io_m7kni_exporter_collector_name: transceiver
+              severity: warning
+            exp_annotations:
+              summary: Transceiver collection is not succeeding on sample-never-succeeded
+
+  - interval: 1m
+    input_series:
+      - series: 'transceiver_exporter_module_temperature_degrees_celsius{instance="sample-mw",interface="sample-hot"}'
+        values: '90x5'
+      - series: 'transceiver_exporter_module_temperature_high_alarm_threshold_degrees_celsius{instance="sample-mw",interface="sample-hot"}'
+        values: '80x5'
+      - series: 'transceiver_exporter_module_temperature_degrees_celsius{instance="sample-mw",interface="sample-cold"}'
+        values: '-10x5'
+      - series: 'transceiver_exporter_module_temperature_low_alarm_threshold_degrees_celsius{instance="sample-mw",interface="sample-cold"}'
+        values: '-5x5'
+      - series: 'transceiver_exporter_module_temperature_degrees_celsius{instance="sample-mw",interface="sample-no-threshold"}'
+        values: '90x5'
+      - series: 'transceiver_exporter_laser_rx_power_milliwatts{instance="sample-mw",interface="sample-optic",laser_index="0"}'
+        values: '0.01x5'
+      - series: 'transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts{instance="sample-mw",interface="sample-optic",laser_index="0"}'
+        values: '0.1x5'
+      - series: 'transceiver_exporter_laser_rx_power_milliwatts{instance="sample-mw",interface="sample-optic",laser_index="1"}'
+        values: '0.2x5'
+      - series: 'transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts{instance="sample-mw",interface="sample-optic",laser_index="1"}'
+        values: '0.1x5'
+      - series: 'transceiver_exporter_laser_rx_power_milliwatts{instance="sample-mw",interface="sample-optic",laser_index="2"}'
+        values: '0.01x5'
+      - series: 'transceiver_exporter_laser_rx_power_dbm{instance="sample-dbm",interface="sample-optic",laser_index="0"}'
+        values: '-Inf -Inf -Inf -Inf -Inf -Inf'
+      - series: 'transceiver_exporter_laser_rx_power_low_alarm_threshold_dbm{instance="sample-dbm",interface="sample-optic",laser_index="0"}'
+        values: '-10x5'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TransceiverModuleTemperatureAlarm
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: TransceiverReceivePowerLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: TransceiverModuleTemperatureAlarm
+        exp_alerts:
+          - exp_labels:
+              instance: sample-mw
+              interface: sample-hot
+              severity: warning
+            exp_annotations:
+              summary: Module temperature outside alarm thresholds on sample-mw / sample-hot
+          - exp_labels:
+              instance: sample-mw
+              interface: sample-cold
+              severity: warning
+            exp_annotations:
+              summary: Module temperature outside alarm thresholds on sample-mw / sample-cold
+      - eval_time: 5m
+        alertname: TransceiverReceivePowerLow
+        exp_alerts:
+          - exp_labels:
+              instance: sample-mw
+              interface: sample-optic
+              laser_index: '0'
+              severity: warning
+            exp_annotations:
+              summary: Receive power below alarm threshold on sample-mw / sample-optic / laser 0
+          - exp_labels:
+              instance: sample-dbm
+              interface: sample-optic
+              laser_index: '0'
+              severity: warning
+            exp_annotations:
+              summary: Receive power below alarm threshold on sample-dbm / sample-optic / laser 0

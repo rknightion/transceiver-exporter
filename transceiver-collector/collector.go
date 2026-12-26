@@ -468,10 +468,12 @@ func (t *TransceiverCollector) exportEEPROMMetricsForInterface(ifaceName string,
 			}, ch)
 		}
 		for index, laser := range rom.GetLasers() {
-			if !laser.SupportsMonitoring() {
+			laserLabels := []string{ifaceName, strconv.Itoa(index)}
+			supportsMonitoring := laser.SupportsMonitoring()
+			ch <- prometheus.MustNewConstMetric(laserSupportsMonitoringDesc, prometheus.GaugeValue, boolToFloat64(supportsMonitoring), laserLabels...)
+			if !supportsMonitoring {
 				continue
 			}
-			laserLabels := []string{ifaceName, strconv.Itoa(index)}
 
 			bias, err := laser.GetBias()
 			if err == nil {

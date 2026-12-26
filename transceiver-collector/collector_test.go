@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -193,9 +195,14 @@ func (c eepromScrapeCollector) Collect(ch chan<- prometheus.Metric) {
 
 func scrapeEEPROMs(t *testing.T, roms fixtureEEPROMs) string {
 	t.Helper()
+	return scrapeEEPROMsWithPowerUnit(t, roms, false)
+}
+
+func scrapeEEPROMsWithPowerUnit(t *testing.T, roms fixtureEEPROMs, powerUnitdBm bool) string {
+	t.Helper()
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(eepromScrapeCollector{
-		TransceiverCollector: &TransceiverCollector{},
+		TransceiverCollector: &TransceiverCollector{powerUnitdBm: powerUnitdBm},
 		roms:                 roms,
 		self:                 NewSelfMetrics(),
 	})
@@ -335,6 +342,198 @@ func TestScrapeOpticalReadFailures(t *testing.T) {
 	}
 	if strings.Contains(logs.String(), fixtureDecoderDetail) || strings.Contains(body, fixtureDecoderDetail) {
 		t.Error("optical read diagnostics expose decoder details")
+	}
+}
+
+func TestScrapeOpticalPower(t *testing.T) {
+	lasers := []eeprom.Laser{
+		&sff8636.Laser{
+			Bias: &sff8636.Measurement{Value: 2},
+			TxPower: &sff8636.Measurement{
+				Value:               1,
+				ThresholdsSupported: true,
+				Thresholds: &sff8636.MeasurementThresholds{
+					HighAlarm:   100,
+					HighWarning: 10,
+					LowAlarm:    0.01,
+					LowWarning:  0.1,
+				},
+			},
+			RxPower: &sff8636.Measurement{
+				Value:               0.1,
+				ThresholdsSupported: true,
+				Thresholds: &sff8636.MeasurementThresholds{
+					HighAlarm:   10,
+					HighWarning: 1,
+					LowAlarm:    0.001,
+					LowWarning:  0.01,
+				},
+			},
+		},
+		&sff8636.Laser{
+			Bias:    &sff8636.Measurement{Value: 2},
+			TxPower: &sff8636.Measurement{Value: 10, ThresholdsSupported: false},
+			RxPower: &sff8636.Measurement{Value: 0.01, ThresholdsSupported: false},
+		},
+	}
+	rom := &sff8636.EEPROM{
+		ExtendedIdentifier: &sff8636.ExtendedIdentifier{},
+		FreeSideMonitors:   &sff8636.FreeSideMonitors{},
+	}
+
+	for _, tc := range []struct {
+		name         string
+		powerUnitdBm bool
+		want         map[string]float64
+		absent       []string
+	}{
+		{
+			name:         "milliwatts",
+			powerUnitdBm: false,
+			want: map[string]float64{
+				`transceiver_exporter_laser_tx_power_milliwatts{interface="optic-test",laser_index="0"}`:                        1,
+				`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"}`:          1,
+				`transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts{interface="optic-test",laser_index="0"}`:   100,
+				`transceiver_exporter_laser_tx_power_high_warning_threshold_milliwatts{interface="optic-test",laser_index="0"}`: 10,
+				`transceiver_exporter_laser_tx_power_low_alarm_threshold_milliwatts{interface="optic-test",laser_index="0"}`:    0.01,
+				`transceiver_exporter_laser_tx_power_low_warning_threshold_milliwatts{interface="optic-test",laser_index="0"}`:  0.1,
+				`transceiver_exporter_laser_rx_power_milliwatts{interface="optic-test",laser_index="0"}`:                        0.1,
+				`transceiver_exporter_laser_rx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"}`:          1,
+				`transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts{interface="optic-test",laser_index="0"}`:   10,
+				`transceiver_exporter_laser_rx_power_high_warning_threshold_milliwatts{interface="optic-test",laser_index="0"}`: 1,
+				`transceiver_exporter_laser_rx_power_low_alarm_threshold_milliwatts{interface="optic-test",laser_index="0"}`:    0.001,
+				`transceiver_exporter_laser_rx_power_low_warning_threshold_milliwatts{interface="optic-test",laser_index="0"}`:  0.01,
+				`transceiver_exporter_laser_tx_power_milliwatts{interface="optic-test",laser_index="1"}`:                        10,
+				`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="1"}`:          0,
+				`transceiver_exporter_laser_rx_power_milliwatts{interface="optic-test",laser_index="1"}`:                        0.01,
+				`transceiver_exporter_laser_rx_power_supports_thresholds_bool{interface="optic-test",laser_index="1"}`:          0,
+			},
+			absent: []string{
+				"transceiver_exporter_laser_tx_power_dbm{",
+				"transceiver_exporter_laser_rx_power_dbm{",
+				"transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm{",
+				"transceiver_exporter_laser_rx_power_high_alarm_threshold_dbm{",
+				`transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts{interface="optic-test",laser_index="1"}`,
+				`transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts{interface="optic-test",laser_index="1"}`,
+			},
+		},
+		{
+			name:         "dBm",
+			powerUnitdBm: true,
+			want: map[string]float64{
+				`transceiver_exporter_laser_tx_power_dbm{interface="optic-test",laser_index="0"}`:                        0,
+				`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"}`:   1,
+				`transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm{interface="optic-test",laser_index="0"}`:   20,
+				`transceiver_exporter_laser_tx_power_high_warning_threshold_dbm{interface="optic-test",laser_index="0"}`: 10,
+				`transceiver_exporter_laser_tx_power_low_alarm_threshold_dbm{interface="optic-test",laser_index="0"}`:    -20,
+				`transceiver_exporter_laser_tx_power_low_warning_threshold_dbm{interface="optic-test",laser_index="0"}`:  -10,
+				`transceiver_exporter_laser_rx_power_dbm{interface="optic-test",laser_index="0"}`:                        -10,
+				`transceiver_exporter_laser_rx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"}`:   1,
+				`transceiver_exporter_laser_rx_power_high_alarm_threshold_dbm{interface="optic-test",laser_index="0"}`:   10,
+				`transceiver_exporter_laser_rx_power_high_warning_threshold_dbm{interface="optic-test",laser_index="0"}`: 0,
+				`transceiver_exporter_laser_rx_power_low_alarm_threshold_dbm{interface="optic-test",laser_index="0"}`:    -30,
+				`transceiver_exporter_laser_rx_power_low_warning_threshold_dbm{interface="optic-test",laser_index="0"}`:  -20,
+				`transceiver_exporter_laser_tx_power_dbm{interface="optic-test",laser_index="1"}`:                        10,
+				`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="1"}`:   0,
+				`transceiver_exporter_laser_rx_power_dbm{interface="optic-test",laser_index="1"}`:                        -20,
+				`transceiver_exporter_laser_rx_power_supports_thresholds_bool{interface="optic-test",laser_index="1"}`:   0,
+			},
+			absent: []string{
+				"transceiver_exporter_laser_tx_power_milliwatts{",
+				"transceiver_exporter_laser_rx_power_milliwatts{",
+				"transceiver_exporter_laser_tx_power_high_alarm_threshold_milliwatts{",
+				"transceiver_exporter_laser_rx_power_high_alarm_threshold_milliwatts{",
+				`transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm{interface="optic-test",laser_index="1"}`,
+				`transceiver_exporter_laser_rx_power_high_alarm_threshold_dbm{interface="optic-test",laser_index="1"}`,
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := scrapeEEPROMsWithPowerUnit(t, fixtureEEPROMs{
+				"optic-test": fakeLaserEEPROM{EEPROM: rom, monitoring: true, lasers: lasers},
+			}, tc.powerUnitdBm)
+
+			samples := parseSampleValues(t, body)
+			for series, want := range tc.want {
+				got, ok := samples[series]
+				if !ok {
+					t.Errorf("scrape missing %q", series)
+					continue
+				}
+				if math.Abs(got-want) > 1e-9 {
+					t.Errorf("%s = %v, want %v", series, got, want)
+				}
+			}
+			for _, absent := range tc.absent {
+				if strings.Contains(body, absent) {
+					t.Errorf("scrape unexpectedly contains %q", absent)
+				}
+			}
+		})
+	}
+}
+
+func parseSampleValues(t *testing.T, body string) map[string]float64 {
+	t.Helper()
+	samples := make(map[string]float64)
+	for line := range strings.SplitSeq(body, "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		sep := strings.LastIndex(line, " ")
+		if sep < 0 {
+			t.Fatalf("malformed metric line %q", line)
+		}
+		series, valueStr := line[:sep], line[sep+1:]
+		value, err := strconv.ParseFloat(valueStr, 64)
+		if err != nil {
+			t.Fatalf("parse metric value for %q: %v", series, err)
+		}
+		samples[series] = value
+	}
+	return samples
+}
+
+func TestScrapeOpticalPowerThresholdReadFailureDbm(t *testing.T) {
+	var logs bytes.Buffer
+	logger := log.StandardLogger()
+	previous := logger.Out
+	logger.SetOutput(&logs)
+	t.Cleanup(func() { logger.SetOutput(previous) })
+
+	rom := &sff8636.EEPROM{
+		ExtendedIdentifier: &sff8636.ExtendedIdentifier{},
+		FreeSideMonitors:   &sff8636.FreeSideMonitors{},
+	}
+	body := scrapeEEPROMsWithPowerUnit(t, fixtureEEPROMs{
+		"optic-test": fakeLaserEEPROM{
+			EEPROM:     rom,
+			monitoring: true,
+			lasers:     []eeprom.Laser{faultyLaser{&sff8636.Laser{}}},
+		},
+	}, true)
+
+	for _, want := range []string{
+		`transceiver_exporter_laser_tx_power_dbm{interface="optic-test",laser_index="0"} 0`,
+		`transceiver_exporter_laser_tx_power_supports_thresholds_bool{interface="optic-test",laser_index="0"} 1`,
+		`io_m7kni_exporter_collector_errors_total{error_type="_OTHER",io_m7kni_exporter_collector_name="transceiver"} 2`,
+	} {
+		if !strings.Contains(body, want+"\n") {
+			t.Errorf("scrape missing %q", want)
+		}
+	}
+	for _, absent := range []string{
+		"transceiver_exporter_laser_tx_power_high_alarm_threshold_dbm{",
+		"transceiver_exporter_laser_tx_power_high_warning_threshold_dbm{",
+		"transceiver_exporter_laser_tx_power_low_alarm_threshold_dbm{",
+		"transceiver_exporter_laser_tx_power_low_warning_threshold_dbm{",
+	} {
+		if strings.Contains(body, absent) {
+			t.Errorf("scrape includes threshold metric after read error: %q", absent)
+		}
+	}
+	if !strings.Contains(logs.String(), "laser tx power thresholds") {
+		t.Error("log missing optical read diagnostic for laser tx power thresholds")
 	}
 }
 

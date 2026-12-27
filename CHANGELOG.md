@@ -1,5 +1,37 @@
 # Changelog
 
+## [2.2.0](https://github.com/rknightion/transceiver-exporter/compare/v2.1.0...v2.2.0) (2026-12-27)
+
+
+### Features
+
+* ship starter alert rules and a transceiver dashboard ([#358](https://github.com/rknightion/transceiver-exporter/issues/358)) ([be76ce2](https://github.com/rknightion/transceiver-exporter/commit/be76ce2c71ee0c55cbc9a9f1b5858162a107a3c9))
+
+
+### Bug Fixes
+
+* add language and main landmark to the exporter page ([#353](https://github.com/rknightion/transceiver-exporter/issues/353)) ([af50f7b](https://github.com/rknightion/transceiver-exporter/commit/af50f7b92eb43570cc4146518a6bdb0aafad0d91))
+* bound concurrent metrics collection ([#348](https://github.com/rknightion/transceiver-exporter/issues/348)) ([b476ed1](https://github.com/rknightion/transceiver-exporter/commit/b476ed15bf9ddba710fd2fff25829ede387395d1))
+* report laser monitoring support for every monitored module ([#356](https://github.com/rknightion/transceiver-exporter/issues/356)) ([70cf3f8](https://github.com/rknightion/transceiver-exporter/commit/70cf3f8d193d06c58607310b5f484290df9ee973))
+* report optical measurement and threshold read errors ([#360](https://github.com/rknightion/transceiver-exporter/issues/360)) ([56f72ee](https://github.com/rknightion/transceiver-exporter/commit/56f72ee7c4f77e32c839e868c86a6bbb7d6448fb))
+
+
+### Refactor
+
+* **collector:** unify optical power measurement export and add dBm scrape coverage ([#367](https://github.com/rknightion/transceiver-exporter/issues/367)) ([8bf401d](https://github.com/rknightion/transceiver-exporter/commit/8bf401d95b36196717c46930f62a52932b6b23e5))
+
+
+### Documentation
+
+* refresh documentation for changes since 1c9a0df2ec03 ([#363](https://github.com/rknightion/transceiver-exporter/issues/363)) ([48a1f2f](https://github.com/rknightion/transceiver-exporter/commit/48a1f2fd9266914cc9c17e4adac81f038abece67))
+* refresh documentation for changes since 48a1f2fd9266 ([#365](https://github.com/rknightion/transceiver-exporter/issues/365)) ([2f9277e](https://github.com/rknightion/transceiver-exporter/commit/2f9277e2a9c1bcbf1fafba96a1a68b3e8a4c40df))
+* refresh documentation for changes since v2.1.0 ([#352](https://github.com/rknightion/transceiver-exporter/issues/352)) ([1c9a0df](https://github.com/rknightion/transceiver-exporter/commit/1c9a0df2ec036bdfb3916e9decad764976e4a38d))
+
+
+### Build & CI
+
+* **semconv:** retry transient Weaver registry clone errors ([#370](https://github.com/rknightion/transceiver-exporter/issues/370)) ([233d0ab](https://github.com/rknightion/transceiver-exporter/commit/233d0ab816e8d1a1bc7ad4eeaa00e49595a48a89))
+
 ## [2.1.0](https://github.com/rknightion/transceiver-exporter/compare/v2.0.3...v2.1.0) (2026-12-23)
 
 

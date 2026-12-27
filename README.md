@@ -43,7 +43,11 @@ failure isolation details.
 
 ## Quick start
 
-Linux only - reading transceiver EEPROM requires Linux `ethtool` ioctls and `CAP_NET_ADMIN`.
+On the Linux host, use `sudo ethtool -m <interface>` to check whether the driver exposes the
+module EEPROM. Look for optical diagnostic readings if you need Digital Optical Monitoring data.
+If the host cannot read the module, start with the
+[driver and module troubleshooting guide](https://m7kni.io/transceiver-exporter/troubleshooting/).
+The exporter needs `CAP_NET_ADMIN` for the same EEPROM reads.
 
 ### Docker (recommended)
 

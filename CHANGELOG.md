@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.2](https://github.com/rknightion/transceiver-exporter/compare/v2.2.1...v2.2.2) (2026-12-27)
+
+
+### Documentation
+
+* add an optics compatibility check ([#380](https://github.com/rknightion/transceiver-exporter/issues/380)) ([b9a4869](https://github.com/rknightion/transceiver-exporter/commit/b9a4869ecea98d03e4f4f052a31739791d362ec7))
+
 ## [2.2.1](https://github.com/rknightion/transceiver-exporter/compare/v2.2.0...v2.2.1) (2026-12-27)
 
 

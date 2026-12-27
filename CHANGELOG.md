@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/rknightion/transceiver-exporter/compare/v2.2.0...v2.2.1) (2026-12-27)
+
+
+### Build & CI
+
+* **release:** dispatch release-please after auto-merge ([#375](https://github.com/rknightion/transceiver-exporter/issues/375)) ([2c8863f](https://github.com/rknightion/transceiver-exporter/commit/2c8863f261b9cadf3baa03b6efd3b5fcc44db277))
+
 ## [2.2.0](https://github.com/rknightion/transceiver-exporter/compare/v2.1.0...v2.2.0) (2026-12-27)
 
 

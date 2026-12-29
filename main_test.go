@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -83,6 +84,7 @@ func (hook rootListenHook) Fire(entry *log.Entry) error {
 
 func TestRootPage(t *testing.T) {
 	const fixtureVersion = "build<&>"
+	const telemetryPath = "/custom"
 	previousVersion := version
 	version = fixtureVersion
 	// Read the address chosen by the OS without reserving and reopening a port.
@@ -91,11 +93,13 @@ func TestRootPage(t *testing.T) {
 	previousHooks := logger.ReplaceHooks(log.LevelHooks{log.InfoLevel: {ready}})
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	stopped := make(chan struct{})
+	// Exclude all interfaces so a scrape does not read optics.
+	excludeRe := regexp.MustCompile(".*")
 	go func() {
 		defer close(stopped)
 		if err := serve(ctx, cliOptions{
-			listenAddress: "127.0.0.1:0", healthListenAddress: "127.0.0.1:0", metricsPath: "/metrics",
-		}, nil, nil); err != nil {
+			listenAddress: "127.0.0.1:0", healthListenAddress: "127.0.0.1:0", metricsPath: telemetryPath,
+		}, excludeRe, nil); err != nil {
 			t.Errorf("serve: %v", err)
 		}
 	}()
@@ -147,6 +151,32 @@ func TestRootPage(t *testing.T) {
 	title, _, closedTitle := strings.Cut(title, "</title>")
 	if !hasTitle || !closedTitle || !strings.Contains(title, "build&lt;&amp;&gt;") || strings.Contains(body, fixtureVersion) {
 		t.Errorf("root page title does not escape the version; got %q", title)
+	}
+
+	for _, tc := range []struct {
+		path   string
+		status int
+	}{
+		{telemetryPath, http.StatusOK},
+		{"/metrics", http.StatusNotFound},
+		{"/metricz", http.StatusNotFound},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			response, err := client.Get("http://" + addr + tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != tc.status {
+				t.Fatalf("GET %s status = %d, want %d", tc.path, response.StatusCode, tc.status)
+			}
+			if tc.path == telemetryPath {
+				contentType := response.Header.Get("Content-Type")
+				if mediaType, _, _ := strings.Cut(contentType, ";"); mediaType != "text/plain" {
+					t.Errorf("GET %s Content-Type = %q, want text/plain metrics", tc.path, contentType)
+				}
+			}
+		})
 	}
 }
 

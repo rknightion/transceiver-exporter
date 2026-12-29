@@ -26,6 +26,15 @@ and no environment-variable layer. Every flag below is read directly from
 | `-include.interfaces` | string | `""` | Comma-separated list of interface names to include. When set, only these interfaces are collected. |
 | `-include.interfaces-regex` | string | `""` | Regular expression of interface names to include. |
 
+## Metrics endpoint
+
+The landing page is served at `/`. Unregistered paths such as `/metricz` return `404 Not Found`.
+When upgrading, change any checks that used an unregistered path for the landing page to use `/`;
+otherwise, they receive a 404 response.
+
+If you change `-web.telemetry-path`, update your Prometheus `metrics_path` to match. For example,
+with `-web.telemetry-path=/custom`, a scrape of `/metrics` returns 404 and fails.
+
 ## Health endpoint
 
 The exporter starts a separate loopback HTTP server for `GET /healthz`. It returns `200 OK` and

@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.2.3](https://github.com/rknightion/transceiver-exporter/compare/v2.2.2...v2.2.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* serve the landing page only at the root path ([#392](https://github.com/rknightion/transceiver-exporter/issues/392)) ([6a01acd](https://github.com/rknightion/transceiver-exporter/commit/6a01acde1714e1f6d1052644461d2ef299a22af1))
+
+
+### Documentation
+
+* refresh documentation for changes since v2.2.2 ([#394](https://github.com/rknightion/transceiver-exporter/issues/394)) ([07ac2b8](https://github.com/rknightion/transceiver-exporter/commit/07ac2b81ce4eb9f860812f0cc74e6b82d5668e0a))
+
+
+### Build & CI
+
+* deduplicate PR metadata checks and scope push security scans ([#389](https://github.com/rknightion/transceiver-exporter/issues/389)) ([2204353](https://github.com/rknightion/transceiver-exporter/commit/220435300aabec7bff2bc709bfc7b03ee7dac022))
+
 ## [2.2.2](https://github.com/rknightion/transceiver-exporter/compare/v2.2.1...v2.2.2) (2026-12-27)
 
 

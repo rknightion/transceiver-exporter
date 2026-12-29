@@ -171,19 +171,10 @@ jobs:
       - name: Check deployment assets
         run: just deploy-check </dev/null
 
-  # The lines a pull request adds carry no identifier, email address, public address or credential
-  # shape. The reusable fails on any event but pull_request, so it runs on pull requests only.
-  # Check run: `privacy-sweep / Privacy sweep`.
-  privacy-sweep:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
-
-  # Single required status check. Branch protection on `main` requires ONLY this job, so the gate's
-  # jobs can be added or renamed without re-touching protection.
-  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  # Zizmor runs on push/workflow_call for SARIF uploads; pull requests already run enforcing Zizmor
+  # inside pr-metadata.yml (required via pr-metadata-success).
   zizmor:
+    if: github.event_name != 'pull_request'
     permissions:
       contents: read
       security-events: write
@@ -192,11 +183,14 @@ jobs:
     with:
       enforce: true
 
+  # Single required status check for CI. Branch protection on `main` requires ci-success and
+  # pr-metadata-success, so pull request privacy-sweep, actionlint and zizmor run once in
+  # pr-metadata.yml instead of duplicating work here.
   ci-success:
     name: ci-success
     runs-on: ubuntu-26.04
     if: always()
-    needs: [build-test, lint, govulncheck, semconv, goreleaser-snapshot, docker-build, deploy-assets, privacy-sweep, zizmor]
+    needs: [build-test, lint, govulncheck, semconv, goreleaser-snapshot, docker-build, deploy-assets, zizmor]
     timeout-minutes: 5
     # contents/pull-requests read: the folded backlog freeze step below lists the pull request's files.
     permissions:
@@ -210,17 +204,6 @@ jobs:
         run: |
           echo "A required job failed or was cancelled: ${RESULTS}"
           exit 1
-      # A skipped job reports success, so on a pull request the pull request checks must have
-      # actually run and passed.
-      - name: Fail if a pull request check did not run
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          PRIVACY_SWEEP: ${{ needs.privacy-sweep.result }}
-        run: |
-          if [[ "$PRIVACY_SWEEP" != "success" ]]; then
-            echo "privacy-sweep: ${PRIVACY_SWEEP}; it must pass on a pull request"
-            exit 1
-          fi
       # The Backlog.md board is retired: issues are the queue. A pull request may delete files under
       # backlog/ or move them out, never add or change one there. Folded in here from its own job (a
       # few seconds of work that cost a runner start); it still fails ci-success on any offending file.

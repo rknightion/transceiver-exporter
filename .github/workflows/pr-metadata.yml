@@ -21,7 +21,8 @@ jobs:
     uses: rknightion/.github/.github/workflows/pr-metadata.yml@5219cef42be4ef05913f17b3a601b6abf7e1f003 # v1.69.13
     with:
       runs-on: ubuntu-latest
-      harden: true
+      skip-docs-only-lint: true
+      skip-actionlint-without-workflow-changes: true
       check-acceptance: false
 
   # A pull request that closes an issue shows evidence for each of its acceptance criteria. Checks

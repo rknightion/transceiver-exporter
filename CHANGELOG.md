@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.4](https://github.com/rknightion/transceiver-exporter/compare/v2.2.3...v2.2.4) (2026-12-30)
+
+
+### Build & CI
+
+* keep stable releases and candidates in draft until all publishers succeed ([#398](https://github.com/rknightion/transceiver-exporter/issues/398)) ([bf8f0e6](https://github.com/rknightion/transceiver-exporter/commit/bf8f0e6fc535ce6d6846bc761755e0ea79e2e89a))
+
 ## [2.2.3](https://github.com/rknightion/transceiver-exporter/compare/v2.2.2...v2.2.3) (2026-12-29)
 
 

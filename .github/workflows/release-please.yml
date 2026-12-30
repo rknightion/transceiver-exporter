@@ -1,7 +1,7 @@
 # Release automation. On every push to main, release-please maintains a "release PR" that accrues
 # changes and, from the Conventional Commits since the last release, computes the next semver and
-# updates CHANGELOG.md. Merging that PR tags vX.Y.Z, creates the GitHub Release (notes = that
-# version's changelog section), and triggers the publish below.
+# updates CHANGELOG.md. Merging that PR tags vX.Y.Z and creates a draft with the changelog notes.
+# Publish it only after the image and binaries succeed.
 #
 # NB: publish runs HERE, gated on release_created — NOT via the v* tag-push event — because a tag
 # created with GITHUB_TOKEN does not trigger other workflows. Likewise the release PR is opened with
@@ -76,8 +76,9 @@ jobs:
       security-events: write  # Trivy SARIF upload
     with:
       release_tag: ${{ needs.release-please.outputs.tag_name }}
+      require-draft: true
 
-  # Binaries via the shared GoReleaser reusable (Linux 386/amd64/arm64/arm + checksums +
+  # Binaries via the shared GoReleaser reusable (Linux amd64/arm64 + checksums +
   # archive SBOMs, uploaded to the release-please release). Replaces the wangyoucao577
   # release.yaml. pre-cmd installs the pinned syft for the archive SBOMs.
   binaries:
@@ -91,9 +92,23 @@ jobs:
     uses: rknightion/.github/.github/workflows/binaries.yml@1540ec6a98b6b366780abea2ff407b6bd034b3bd # v1.70.1
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
+      require-draft: true
       goreleaser-args: "release --clean --skip=docker"
       install-cosign: true # keyless-sign the checksums (see .goreleaser.yaml signs:)
       pre-cmd: "go install github.com/anchore/syft/cmd/syft@v1.18.1"
+
+  finalise:
+    needs: [release-please, publish, binaries]
+    if: >-
+      success() && needs.release-please.outputs.release_created == 'true' &&
+      needs.release-please.outputs.tag_name != ''
+    permissions:
+      contents: write
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@1540ec6a98b6b366780abea2ff407b6bd034b3bd # v1.70.1
+    with:
+      release-tag: ${{ needs.release-please.outputs.tag_name }}
+      publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}
+      registry-paths: ghcr.io/${{ github.repository }}
 
   # Edge build on every non-release push to main: publishes the :main multi-arch image
   # via the shared reusable (replaces the removed docker-publish.yaml main push).

@@ -50,7 +50,7 @@ jobs:
       # failure here is infrastructure, not the commit.
       - name: Mint a scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@1540ec6a98b6b366780abea2ff407b6bd034b3bd # v1.70.1
+        uses: rknightion/.github/.github/actions/broker-token@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
         with:
           permission-set: release-please-transceiver-exporter
           tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
@@ -88,7 +88,7 @@ jobs:
       id-token: write
       packages: write
       attestations: write # SLSA build provenance (.intoto.jsonl) attached to the release
-    uses: rknightion/.github/.github/workflows/binaries.yml@1540ec6a98b6b366780abea2ff407b6bd034b3bd # v1.70.1
+    uses: rknightion/.github/.github/workflows/binaries.yml@a37844e40995d68bfcbe040c026960ef7bf65179 # v1.70.2
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       goreleaser-args: "release --clean --skip=docker"

@@ -184,8 +184,8 @@ jobs:
       enforce: true
 
   # Single required status check for CI. Branch protection on `main` requires ci-success and
-  # pr-metadata-success, so pull request privacy-sweep, actionlint and zizmor run once in
-  # pr-metadata.yml instead of duplicating work here.
+  # pr-metadata-success, so pull request privacy-sweep, actionlint, zizmor and dependency-review
+  # run once in pr-metadata.yml instead of duplicating work here.
   ci-success:
     name: ci-success
     runs-on: ubuntu-26.04

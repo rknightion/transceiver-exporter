@@ -50,7 +50,7 @@ jobs:
       # failure here is infrastructure, not the commit.
       - name: Mint a scoped release token
         id: bao
-        uses: rknightion/.github/.github/actions/broker-token@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+        uses: rknightion/.github/.github/actions/broker-token@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
         with:
           permission-set: release-please-transceiver-exporter
           tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
@@ -89,7 +89,7 @@ jobs:
       id-token: write
       packages: write
       attestations: write # SLSA build provenance (.intoto.jsonl) attached to the release
-    uses: rknightion/.github/.github/workflows/binaries.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+    uses: rknightion/.github/.github/workflows/binaries.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       require-draft: true
@@ -104,7 +104,7 @@ jobs:
       needs.release-please.outputs.tag_name != ''
     permissions:
       contents: write
-    uses: rknightion/.github/.github/workflows/finalise-release.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+    uses: rknightion/.github/.github/workflows/finalise-release.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
     with:
       release-tag: ${{ needs.release-please.outputs.tag_name }}
       publisher-results: ${{ needs.publish.result }},${{ needs.binaries.result }}

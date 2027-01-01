@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Check the docs
-        uses: rknightion/.github/.github/actions/docs-check@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+        uses: rknightion/.github/.github/actions/docs-check@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -106,7 +106,7 @@ jobs:
           cache: false
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+        uses: rknightion/.github/.github/actions/setup-just@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
 
       - name: Verify Weaver registry and generated semconv files
         run: just semconv-check </dev/null
@@ -179,7 +179,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
     with:
       enforce: true
 

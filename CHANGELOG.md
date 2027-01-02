@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.5](https://github.com/rknightion/transceiver-exporter/compare/v2.2.4...v2.2.5) (2027-01-02)
+
+
+### Build & CI
+
+* fold dependency-review into combined pr-metadata.yml v1.72.0 ([#403](https://github.com/rknightion/transceiver-exporter/issues/403)) ([9a3e742](https://github.com/rknightion/transceiver-exporter/commit/9a3e742f3648197016f4915087dd5eab9542926e))
+
 ## [2.2.4](https://github.com/rknightion/transceiver-exporter/compare/v2.2.3...v2.2.4) (2026-12-30)
 
 
